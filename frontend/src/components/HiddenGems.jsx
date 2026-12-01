@@ -1,0 +1,86 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MapPin, Star, Coffee, Sprout } from 'lucide-react';
+import API from '../services/api';
+
+function HiddenGems() {
+  const [gems, setGems] = useState([]);
+
+  useEffect(() => {
+    API.get('/places/hidden-gems').then((res) => setGems(res.data));
+  }, []);
+
+  if (gems.length === 0) return null;
+
+  return (
+    <section>
+      <div className="mb-5 flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-moss/15 text-moss">
+          <Sprout size={22} />
+        </span>
+        <div>
+          <h2 className="font-display text-3xl font-bold text-espresso">Hidden gems</h2>
+          <p className="text-sm text-latte">
+            Highly rated cafés that few people have reviewed yet.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        {gems.map((p) => (
+          <Link
+            key={p.id}
+            to={`/places/${p.id}`}
+            className="group overflow-hidden rounded-3xl bg-white shadow-md ring-1 ring-sand transition hover:-translate-y-1 hover:shadow-xl"
+          >
+            <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-amber-200 via-orange-200 to-amber-300">
+              {p.image ? (
+                <img
+                  src={`/places/${p.image}`}
+                  alt={p.name}
+                  className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                />
+              ) : (
+                <Coffee size={48} className="text-white/80" strokeWidth={1.5} />
+              )}
+
+              {p.avg_rating && (
+                <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-espresso">
+                  <Star size={14} className="fill-amber-400 text-amber-400" />
+                  {p.avg_rating}
+                </span>
+              )}
+            </div>
+
+            <div className="p-5">
+              <h3 className="font-display text-xl font-semibold group-hover:text-moss">
+                {p.name}
+              </h3>
+              <p className="mt-1 flex items-center gap-1 text-sm text-latte">
+                <MapPin size={14} className="shrink-0" /> {p.address}
+              </p>
+
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {p.activities?.slice(0, 2).map((a) => (
+                  <span
+                    key={a}
+                    className="rounded-full bg-moss/10 px-2.5 py-1 text-xs font-medium capitalize text-moss-dark"
+                  >
+                    {a}
+                  </span>
+                ))}
+                {p.tags?.slice(0, 2).map((t) => (
+                  <span key={t.id} className="rounded-full bg-sand px-2.5 py-1 text-xs text-latte">
+                    {t.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export default HiddenGems;

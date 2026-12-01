@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", sans-serif;
+  --font-display: "Fraunces", serif;
+  --font-script: "Caveat", cursive;
+
+  --color-cream: #f7f3ec;
+  --color-sand: #ece4d6;
+  --color-espresso: #2f2a25;
+  --color-latte: #7a6a5a;
+  --color-moss: #4f6b57;
+  --color-moss-dark: #3b5242;
+  --color-clay: #b8683f;
+}
+
+html, body, #root {
+  min-height: 100vh;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+body {
+  color: var(--color-espresso);
+  font-family: var(--font-sans);
+  background-color: var(--color-cream);
+}

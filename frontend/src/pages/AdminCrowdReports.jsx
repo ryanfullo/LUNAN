@@ -1,0 +1,237 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Navigate } from 'react-router-dom';
+import { Search, Trash2, Users, MapPin, Clock } from 'lucide-react';
+import API from '../services/api';
+import Navbar from '../components/Navbar';
+import Backdrop from '../components/Backdrop';
+
+const LEVELS = ['Empty', 'Okay', 'Busy', 'Packed'];
+
+const levelStyles = {
+  Empty: { dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
+  Okay: { dot: 'bg-lime-500', pill: 'bg-lime-50 text-lime-700 ring-lime-200' },
+  Busy: { dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700 ring-amber-200' },
+  Packed: { dot: 'bg-red-500', pill: 'bg-red-50 text-red-700 ring-red-200' },
+};
+
+const input =
+  'w-full rounded-full bg-white px-5 py-3 text-sm ring-1 ring-sand outline-none placeholder:text-latte/70 focus:ring-moss';
+
+const timeAgo = (dateString) => {
+  const mins = Math.max(0, Math.round((Date.now() - new Date(dateString).getTime()) / 60000));
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours} hr ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? '' : 's'} ago`;
+};
+
+const formatDate = (dateString) =>
+  new Date(dateString).toLocaleString('en-PH', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+function AdminCrowdReports() {
+  const user = JSON.parse(localStorage.getItem('user'));
+
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [placeFilter, setPlaceFilter] = useState('');
+  const [levelFilter, setLevelFilter] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const loadReports = () => {
+    API.get('/admin/crowd-reports')
+      .then((res) => setReports(res.data))
+      .catch((err) => setError(err.response?.data?.message || 'Could not load crowd reports.'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadReports();
+  }, []);
+
+  // Unique places for the filter dropdown
+  const places = useMemo(() => {
+    const map = new Map();
+    reports.forEach((r) => map.set(r.place_id, r.place_name));
+    return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [reports]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return reports.filter((r) => {
+      if (placeFilter && String(r.place_id) !== placeFilter) return false;
+      if (levelFilter && r.level !== levelFilter) return false;
+      if (q && !r.username.toLowerCase().includes(q) && !r.place_name.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [reports, search, placeFilter, levelFilter]);
+
+  if (!user || user.role !== 'admin') {
+    return <Navigate to="/login" />;
+  }
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Remove this crowd report?')) return;
+    setError('');
+    setMessage('');
+    try {
+      await API.delete(`/admin/crowd-reports/${id}`);
+      setMessage('Crowd report removed.');
+      setReports((prev) => prev.filter((r) => r.id !== id));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Could not remove the report.');
+    }
+  };
+
+  const clearFilters = () => {
+    setSearch('');
+    setPlaceFilter('');
+    setLevelFilter('');
+  };
+
+  const hasFilters = search || placeFilter || levelFilter;
+
+  return (
+    <div className="min-h-screen w-full">
+      <Backdrop />
+      <Navbar />
+
+      <main className="mx-auto w-full max-w-[90rem] px-4 py-8 sm:px-6 lg:px-10">
+        <h1 className="font-display text-4xl font-bold text-espresso">Crowd reports</h1>
+        <p className="mb-6 mt-1 text-latte">
+          Every crowd report submitted by users. Remove suspicious ones so the crowd status and best
+          time to visit stay accurate.
+        </p>
+
+        {/* Filters */}
+        <div className="mb-5 grid gap-3 rounded-[2rem] bg-white/80 p-4 shadow-sm ring-1 ring-sand backdrop-blur md:grid-cols-[1.4fr_1fr_1fr_auto]">
+          <div className="relative">
+            <Search size={16} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-latte" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by user or place"
+              className={`${input} pl-11`}
+            />
+          </div>
+
+          <select value={placeFilter} onChange={(e) => setPlaceFilter(e.target.value)} className={input}>
+            <option value="">All places</option>
+            {places.map(([id, name]) => (
+              <option key={id} value={id}>{name}</option>
+            ))}
+          </select>
+
+          <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className={input}>
+            <option value="">All levels</option>
+            {LEVELS.map((l) => (
+              <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={!hasFilters}
+            className="rounded-full px-5 py-3 text-sm text-latte ring-1 ring-sand transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Clear
+          </button>
+        </div>
+
+        {message && (
+          <p className="mb-4 rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
+            {message}
+          </p>
+        )}
+        {error && (
+          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
+            {error}
+          </p>
+        )}
+
+        <p className="mb-3 flex items-center gap-2 text-sm text-latte">
+          <Users size={15} /> Showing {filtered.length} of {reports.length} report
+          {reports.length === 1 ? '' : 's'}
+        </p>
+
+        {/* List */}
+        {loading ? (
+          <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">Loading...</p>
+        ) : filtered.length === 0 ? (
+          <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">
+            {reports.length === 0 ? 'No crowd reports yet.' : 'No reports match your filters.'}
+          </p>
+        ) : (
+          <div className="overflow-hidden rounded-[2rem] bg-white/80 shadow-sm ring-1 ring-sand backdrop-blur">
+            {/* Header (desktop only) */}
+            <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-sand px-6 py-3 text-xs font-semibold uppercase tracking-wide text-latte md:grid">
+              <span>Place</span>
+              <span>Level</span>
+              <span>Reported by</span>
+              <span className="w-24 text-right">Action</span>
+            </div>
+
+            <ul className="divide-y divide-sand">
+              {filtered.map((r) => {
+                const style = levelStyles[r.level] || levelStyles.Okay;
+                return (
+                  <li
+                    key={r.id}
+                    className="grid items-center gap-3 px-6 py-4 md:grid-cols-[1.4fr_1fr_1.2fr_auto] md:gap-4"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <MapPin size={15} className="shrink-0 text-moss" />
+                      <span className="truncate font-display text-lg font-semibold text-espresso">
+                        {r.place_name}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span
+                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ${style.pill}`}
+                      >
+                        <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
+                        {r.level}
+                      </span>
+                    </div>
+
+                    <div className="min-w-0 text-sm">
+                      <p className="truncate font-medium text-espresso">{r.username}</p>
+                      <p className="flex items-center gap-1 text-xs text-latte" title={formatDate(r.created_at)}>
+                        <Clock size={12} /> {timeAgo(r.created_at)} · {formatDate(r.created_at)}
+                      </p>
+                    </div>
+
+                    <div className="md:w-24 md:text-right">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(r.id)}
+                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 transition hover:bg-red-50"
+                      >
+                        <Trash2 size={14} /> Remove
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default AdminCrowdReports;
