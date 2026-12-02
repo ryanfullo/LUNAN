@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Backdrop from './Backdrop';
+import Logo from './Logo';
 
 const KEY = 'tuklas-intro-done';
 const CUP = 'M100 225 H200 V258 a42 42 0 0 1 -42 42 H142 a42 42 0 0 1 -42 -42 Z';
@@ -49,8 +50,9 @@ function AuthLayout({ children }) {
         <div className="w-full max-w-md rounded-[2rem] bg-[#f1e4cf]/80 p-8 shadow-lg ring-1 ring-sand backdrop-blur-md md:p-10">
           <Link
             to="/"
-            className="block text-center font-display text-3xl font-bold text-moss-dark"
+            className="flex flex-col items-center gap-2 text-center font-display text-3xl font-bold text-moss-dark"
           >
+            <Logo size={64} />
             Lunan
           </Link>
           <p className="mt-1 text-center text-sm text-latte">
