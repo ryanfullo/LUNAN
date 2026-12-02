@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ArrowRight } from 'lucide-react';
 import API from '../services/api';
 import AuthLayout from '../components/AuthLayout';
+import GoogleButton from '../components/GoogleButton';
 
 const field =
   'mb-3 flex items-center gap-3 rounded-full bg-white px-5 py-3.5 ring-1 ring-sand focus-within:ring-moss';
@@ -77,6 +78,14 @@ function Login() {
           Log in <ArrowRight size={16} />
         </button>
       </form>
+
+      <div className="my-5 flex items-center gap-3 text-xs text-latte">
+        <span className="h-px flex-1 bg-sand" />
+        or
+        <span className="h-px flex-1 bg-sand" />
+      </div>
+
+      <GoogleButton mode="login" onError={setError} />
 
       <p className="mt-6 text-center text-sm text-latte">
         Don&apos;t have an account?{' '}
