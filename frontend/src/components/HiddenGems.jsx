@@ -2,13 +2,28 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MapPin, Star, Coffee, Sprout } from 'lucide-react';
 import API from '../services/api';
+import SaveButton from './SaveButton';
 
 function HiddenGems() {
   const [gems, setGems] = useState([]);
+  const [savedIds, setSavedIds] = useState([]);
 
   useEffect(() => {
     API.get('/places/hidden-gems').then((res) => setGems(res.data));
+
+    // Which cafés has this user already saved? (regular users only)
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (localStorage.getItem('token') && user?.role !== 'admin') {
+      API.get('/saved/ids')
+        .then((res) => setSavedIds(res.data))
+        .catch(() => {});
+    }
   }, []);
+
+  const setSaved = (placeId, isSaved) =>
+    setSavedIds((ids) =>
+      isSaved ? [...ids.filter((x) => x !== placeId), placeId] : ids.filter((x) => x !== placeId)
+    );
 
   if (gems.length === 0) return null;
 
@@ -43,6 +58,13 @@ function HiddenGems() {
               ) : (
                 <Coffee size={48} className="text-white/80" strokeWidth={1.5} />
               )}
+
+              <SaveButton
+                placeId={p.id}
+                saved={savedIds.includes(p.id)}
+                onChange={(isSaved) => setSaved(p.id, isSaved)}
+                className="absolute left-3 top-3 z-10"
+              />
 
               {p.avg_rating && (
                 <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-3 py-1 text-sm font-semibold text-espresso">
