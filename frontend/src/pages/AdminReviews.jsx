@@ -81,23 +81,23 @@ function AdminReviews() {
       <Backdrop />
       <Navbar />
 
-      <main className="mx-auto max-w-4xl px-6 py-10">
+      <main className="mx-auto max-w-5xl px-6 py-10">
         <h1 className="font-display text-4xl font-bold text-espresso">Review management</h1>
         <p className="mb-6 mt-1 text-latte">
           Remove inappropriate or spam reviews. {reviews.length} review{reviews.length === 1 ? '' : 's'} in total.
         </p>
 
         {/* Card: search, filter, and reviews */}
-        <section className="rounded-[2rem] bg-white/75 p-5 shadow-sm ring-1 ring-sand backdrop-blur sm:p-6">
+        <section className="rounded-[2rem] bg-white/80 p-7 shadow-sm ring-1 ring-sand backdrop-blur sm:p-10">
           {/* Search and filter */}
-          <div className="mb-5 flex flex-col gap-3 sm:flex-row">
-            <div className="flex flex-1 items-center gap-2 rounded-full bg-white px-5 py-2.5 ring-1 ring-sand focus-within:ring-moss">
-              <Search size={18} className="shrink-0 text-latte" />
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-1 items-center gap-2.5 rounded-full bg-white px-5 py-3 ring-1 ring-sand focus-within:ring-moss">
+              <Search size={20} className="shrink-0 text-latte" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by user, place, or review text..."
-                className="w-full bg-transparent text-sm outline-none placeholder:text-latte/70"
+                className="w-full bg-transparent text-base outline-none placeholder:text-latte/70"
               />
               {search && (
                 <button
@@ -106,7 +106,7 @@ function AdminReviews() {
                   aria-label="Clear search"
                   className="shrink-0 text-latte hover:text-espresso"
                 >
-                  <X size={16} />
+                  <X size={18} />
                 </button>
               )}
             </div>
@@ -114,7 +114,7 @@ function AdminReviews() {
             <select
               value={placeId}
               onChange={(e) => setPlaceId(e.target.value)}
-              className="rounded-full bg-white px-5 py-2.5 text-sm ring-1 ring-sand outline-none focus:ring-moss sm:w-56"
+              className="rounded-full bg-white px-5 py-3 text-base ring-1 ring-sand outline-none focus:ring-moss sm:w-60"
             >
               <option value="">All places</option>
               {places.map((p) => (
@@ -126,21 +126,21 @@ function AdminReviews() {
           </div>
 
           {message && (
-            <p className="mb-4 rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
+            <p className="mb-5 rounded-2xl bg-moss/10 px-5 py-3.5 text-base text-moss-dark ring-1 ring-moss/30">
               {message}
             </p>
           )}
           {error && (
-            <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
+            <p className="mb-5 rounded-2xl bg-red-50 px-5 py-3.5 text-base text-red-600 ring-1 ring-red-100">
               {error}
             </p>
           )}
 
           {loading ? (
-            <p className="text-latte">Loading...</p>
+            <p className="text-base text-latte">Loading...</p>
           ) : (
             <>
-              <p className="mb-3 text-sm text-latte">
+              <p className="mb-4 text-base text-latte">
                 Showing {shown.length} of {reviews.length}
                 {hasFilters && (
                   <button
@@ -155,43 +155,43 @@ function AdminReviews() {
                 )}
               </p>
 
-              <div className="space-y-3">
+              <div className="space-y-4">
                 {shown.map((r) => (
                   <div
                     key={r.id}
-                    className="flex items-start gap-4 rounded-3xl bg-white p-5 ring-1 ring-sand"
+                    className="flex items-start gap-4 rounded-3xl bg-white p-6 ring-1 ring-sand"
                   >
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-moss font-semibold text-white">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-moss text-lg font-semibold text-white">
                       {r.username.charAt(0).toUpperCase()}
                     </div>
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                        <p className="font-semibold text-espresso">{r.username}</p>
-                        <p className="text-xs text-latte">{timeAgo(r.created_at)}</p>
+                        <p className="text-lg font-semibold text-espresso">{r.username}</p>
+                        <p className="text-sm text-latte">{timeAgo(r.created_at)}</p>
                       </div>
 
                       <Link
                         to={`/places/${r.place_id}`}
-                        className="mt-0.5 inline-flex items-center gap-1 text-sm font-medium text-moss hover:underline"
+                        className="mt-0.5 inline-flex items-center gap-1.5 text-base font-medium text-moss hover:underline"
                       >
-                        <MapPin size={13} /> {r.place_name}
+                        <MapPin size={15} /> {r.place_name}
                       </Link>
 
-                      <p className="mt-2 break-words text-sm text-espresso/80">{r.body}</p>
+                      <p className="mt-2 break-words text-base text-espresso/80">{r.body}</p>
                     </div>
 
                     <button
                       onClick={() => handleDelete(r.id)}
-                      className="flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50"
+                      className="flex shrink-0 items-center gap-1.5 rounded-full px-5 py-2.5 text-base font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50"
                     >
-                      <Trash2 size={14} /> Delete
+                      <Trash2 size={16} /> Delete
                     </button>
                   </div>
                 ))}
 
                 {shown.length === 0 && (
-                  <p className="rounded-3xl bg-white p-8 text-center text-latte ring-1 ring-sand">
+                  <p className="rounded-3xl bg-white p-10 text-center text-base text-latte ring-1 ring-sand">
                     {reviews.length === 0 ? 'No reviews yet.' : 'No reviews match your search.'}
                   </p>
                 )}

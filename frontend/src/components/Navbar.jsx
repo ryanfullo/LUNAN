@@ -21,12 +21,18 @@ const mobileLinkClass = ({ isActive }) =>
 const menuItem =
   'flex w-full items-center gap-3 px-5 py-3 text-left text-sm font-medium text-espresso transition hover:bg-sand/60';
 
+// Remembers the last /auth/me result while the Navbar is re-created on each page
+let meCache = null;
+
 function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const user = JSON.parse(localStorage.getItem('user'));
   const isAdmin = user?.role === 'admin';
-  const [me, setMe] = useState(null);
+  // Start with the cached data, but only if it belongs to the logged-in user
+  const [me, setMe] = useState(() =>
+    user && meCache?.userId === user.id ? meCache.data : null
+  );
   const [open, setOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef(null);
@@ -34,7 +40,10 @@ function Navbar() {
   useEffect(() => {
     if (user && !isAdmin) {
       API.get('/auth/me')
-        .then((res) => setMe(res.data))
+        .then((res) => {
+          meCache = { userId: user.id, data: res.data };
+          setMe(res.data);
+        })
         .catch(() => { });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -57,6 +66,7 @@ function Navbar() {
   }, [accountOpen]);
 
   const handleLogout = () => {
+    meCache = null;
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     sessionStorage.removeItem('tuklas-intro-done');

@@ -19,7 +19,10 @@ import Backdrop from '../components/Backdrop';
 import Avatar from '../components/Avatar';
 import AvatarCropper from '../components/AvatarCropper';
 
-const card = 'rounded-3xl bg-white/80 p-5 shadow-sm ring-1 ring-sand backdrop-blur';
+// One big card that holds the whole profile
+const shell = 'rounded-3xl bg-white/85 p-7 shadow-sm ring-1 ring-sand backdrop-blur sm:p-10';
+// Light divider between the sections inside the card
+const section = 'mt-8 border-t border-sand pt-8';
 
 const STATS = [
   { key: 'approved_suggestions', label: 'Cafés suggested', icon: MapPin },
@@ -111,7 +114,7 @@ function UserProfile() {
       <Backdrop />
       <Navbar />
 
-      <main className="mx-auto max-w-3xl px-6 pb-16 pt-6">
+      <main className="mx-auto max-w-5xl px-6 pb-16 pt-6">
         <Link
           to={isAdmin ? '/admin/users' : '/places'}
           className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-sm font-medium text-latte ring-1 ring-sand hover:text-espresso"
@@ -123,8 +126,9 @@ function UserProfile() {
         {!profile && !error && <p className="text-latte">Loading...</p>}
 
         {profile && (
-          <>
-            <section className={`${card} flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left`}>
+          <div className={shell}>
+            {/* Header (unchanged) */}
+            <section className="flex flex-col items-center gap-4 text-center sm:flex-row sm:text-left">
               <Avatar name={profile.username} avatar={profile.avatar} size={96} />
 
               <div className="min-w-0 flex-1">
@@ -182,82 +186,85 @@ function UserProfile() {
               </div>
             </section>
 
-            <section className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {/* Stats */}
+            <section className={`${section} grid grid-cols-2 gap-4 sm:grid-cols-4`}>
               {STATS.map((s) => {
                 const Icon = s.icon;
                 return (
-                  <div key={s.key} className={card}>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-moss/15 text-moss">
-                      <Icon size={18} />
+                  <div key={s.key} className="rounded-2xl bg-moss/5 p-5 ring-1 ring-sand/70">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-moss/15 text-moss">
+                      <Icon size={20} />
                     </span>
-                    <p className="mt-2 text-xs text-latte">{s.label}</p>
-                    <p className="font-display text-3xl font-bold text-moss-dark">{profile.stats[s.key]}</p>
+                    <p className="mt-3 text-sm text-latte">{s.label}</p>
+                    <p className="font-display text-4xl font-bold text-moss-dark">{profile.stats[s.key]}</p>
                   </div>
                 );
               })}
             </section>
 
-            <section className={`${card} mt-5`}>
-              <h2 className="mb-3 font-display text-xl font-semibold">Badges earned</h2>
-              <div className="flex flex-wrap gap-2">
+            {/* Badges */}
+            <section className={section}>
+              <h2 className="mb-4 font-display text-2xl font-semibold">Badges earned</h2>
+              <div className="flex flex-wrap gap-2.5">
                 {profile.earned_badges.length === 0 && (
-                  <p className="text-sm text-latte">No badges yet. Keep contributing!</p>
+                  <p className="text-base text-latte">No badges yet. Keep contributing!</p>
                 )}
                 {[...profile.earned_badges].reverse().map((b) => (
                   <span
                     key={b}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-moss/10 px-3 py-1.5 text-sm font-medium text-moss-dark"
+                    className="inline-flex items-center gap-2 rounded-full bg-moss/10 px-4 py-2 text-base font-medium text-moss-dark"
                   >
-                    <Award size={14} /> {b}
+                    <Award size={16} /> {b}
                   </span>
                 ))}
               </div>
             </section>
 
-            <section className={`${card} mt-5`}>
-              <h2 className="font-display text-xl font-semibold">
+            {/* Cafés suggested */}
+            <section className={section}>
+              <h2 className="font-display text-2xl font-semibold">
                 Cafés suggested ({profile.submitted_cafes.length})
               </h2>
-              <p className="mb-4 text-sm text-latte">
+              <p className="mb-5 mt-1 text-base text-latte">
                 Approved cafés that {profile.username} shared with the community.
               </p>
 
               {profile.submitted_cafes.length === 0 ? (
-                <p className="rounded-2xl bg-moss/10 px-4 py-3 text-sm text-latte">
+                <p className="rounded-2xl bg-moss/10 px-5 py-4 text-base text-latte">
                   No approved café suggestions yet.
                 </p>
               ) : (
-                <div className="grid gap-3 sm:grid-cols-2">
+                <div className="grid gap-4 sm:grid-cols-2">
                   {profile.submitted_cafes.map((c) => (
                     <Link
                       key={c.id}
                       to={`/places/${c.id}`}
-                      className="group flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-sand transition hover:-translate-y-0.5 hover:shadow-md"
+                      className="group flex items-center gap-4 rounded-2xl bg-white p-4 ring-1 ring-sand transition hover:-translate-y-0.5 hover:shadow-md"
                     >
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-amber-200 via-orange-200 to-amber-300">
+                      <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-amber-200 via-orange-200 to-amber-300">
                         {c.image ? (
                           <img src={`/places/${c.image}`} alt={c.name} className="h-full w-full object-cover" />
                         ) : (
-                          <Coffee size={24} className="text-white/80" strokeWidth={1.5} />
+                          <Coffee size={26} className="text-white/80" strokeWidth={1.5} />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-display text-lg font-semibold text-espresso group-hover:text-moss">
+                        <p className="truncate font-display text-xl font-semibold text-espresso group-hover:text-moss">
                           {c.name}
                         </p>
-                        <p className="flex items-center gap-1 truncate text-xs text-latte">
-                          <MapPin size={12} className="shrink-0" /> {c.address || 'No address'}
+                        <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-latte">
+                          <MapPin size={14} className="shrink-0" /> {c.address || 'No address'}
                         </p>
                       </div>
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-moss text-white transition group-hover:bg-moss-dark">
-                        <ArrowRight size={14} />
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-moss text-white transition group-hover:bg-moss-dark">
+                        <ArrowRight size={16} />
                       </span>
                     </Link>
                   ))}
                 </div>
               )}
             </section>
-          </>
+          </div>
         )}
 
         {pickedFile && (

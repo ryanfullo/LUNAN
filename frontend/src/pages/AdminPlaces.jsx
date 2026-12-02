@@ -281,7 +281,8 @@ function AdminPlaces() {
   const userPlaces = filteredPlaces.filter(isUserSubmitted);
   const adminPlaces = filteredPlaces.filter((p) => !isUserSubmitted(p));
 
-  const cardGrid = 'grid gap-5 sm:grid-cols-2 2xl:grid-cols-3';
+  // Auto-fill: mas malapad ang screen, mas maraming columns
+  const cardGrid = 'grid gap-5 grid-cols-[repeat(auto-fill,minmax(17rem,1fr))]';
   const emptyBox = 'rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand';
 
   return (
@@ -289,7 +290,8 @@ function AdminPlaces() {
       <Backdrop />
       <Navbar />
 
-      <main className="mx-auto w-full max-w-[120rem] px-4 py-8 sm:px-6 lg:px-10">
+      {/* Walang max-width: sakop ang buong screen */}
+      <main className="w-full px-4 py-8 sm:px-6 lg:px-10 2xl:px-14">
         <h1 className="font-display text-4xl font-bold text-espresso">Manage places</h1>
         <p className="mb-8 mt-1 text-latte">Add, edit, and organize all café listings in Lunan.</p>
 

@@ -18,6 +18,25 @@ function Home() {
     navigate(q ? `/places?search=${encodeURIComponent(q)}` : '/places');
   };
 
+  const shareCard =
+    user?.role !== 'admin' ? (
+      <aside className="relative flex w-full flex-col justify-center overflow-hidden rounded-[2rem] bg-moss/20 p-7 ring-1 ring-moss/30 backdrop-blur-sm">
+        <Sparkles size={22} className="absolute right-6 top-6 text-clay" />
+        <h2 className="max-w-[12rem] font-script text-4xl leading-tight text-moss-dark">
+          Have a favorite café to share?
+        </h2>
+        <p className="mt-3 max-w-[14rem] text-sm text-latte">
+          Help others discover hidden gems too! Earn 20 points when it is approved.
+        </p>
+        <Link
+          to="/suggest"
+          className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-moss px-6 py-3 text-sm font-semibold text-white transition hover:bg-moss-dark"
+        >
+          Share a Café <ArrowRight size={16} />
+        </Link>
+      </aside>
+    ) : null;
+
   return (
     <div className="min-h-screen w-full">
       <Backdrop />
@@ -103,30 +122,8 @@ function Home() {
         </section>
 
         {/* Hidden gems + share card */}
-        <div
-          className={`mt-10 grid gap-8 ${
-            user?.role !== 'admin' ? 'lg:grid-cols-[1fr_340px]' : ''
-          }`}
-        >
-          <HiddenGems />
-
-          {user?.role !== 'admin' && (
-            <aside className="relative h-fit overflow-hidden rounded-[2rem] bg-moss/20 p-7 ring-1 ring-moss/30 backdrop-blur-sm">
-              <Sparkles size={22} className="absolute right-6 top-6 text-clay" />
-              <h2 className="max-w-[12rem] font-script text-4xl leading-tight text-moss-dark">
-                Have a favorite café to share?
-              </h2>
-              <p className="mt-3 max-w-[14rem] text-sm text-latte">
-                Help others discover hidden gems too! Earn 20 points when it is approved.
-              </p>
-              <Link
-                to="/suggest"
-                className="mt-6 inline-flex items-center gap-2 rounded-full bg-moss px-6 py-3 text-sm font-semibold text-white transition hover:bg-moss-dark"
-              >
-                Share a Café <ArrowRight size={16} />
-              </Link>
-            </aside>
-          )}
+        <div className="mt-10">
+          <HiddenGems aside={shareCard} />
         </div>
       </main>
     </div>

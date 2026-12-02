@@ -114,121 +114,138 @@ function AdminCrowdReports() {
           time to visit stay accurate.
         </p>
 
-        {/* Filters */}
-        <div className="mb-5 grid gap-3 rounded-[2rem] bg-white/80 p-4 shadow-sm ring-1 ring-sand backdrop-blur md:grid-cols-[1.4fr_1fr_1fr_auto]">
-          <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-latte" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by user or place"
-              className={`${input} pl-11`}
-            />
-          </div>
-
-          <select value={placeFilter} onChange={(e) => setPlaceFilter(e.target.value)} className={input}>
-            <option value="">All places</option>
-            {places.map(([id, name]) => (
-              <option key={id} value={id}>{name}</option>
-            ))}
-          </select>
-
-          <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className={input}>
-            <option value="">All levels</option>
-            {LEVELS.map((l) => (
-              <option key={l} value={l}>{l}</option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={clearFilters}
-            disabled={!hasFilters}
-            className="rounded-full px-5 py-3 text-sm text-latte ring-1 ring-sand transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Clear
-          </button>
-        </div>
-
-        {message && (
-          <p className="mb-4 rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
-            {message}
-          </p>
-        )}
-        {error && (
-          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
-            {error}
-          </p>
-        )}
-
-        <p className="mb-3 flex items-center gap-2 text-sm text-latte">
-          <Users size={15} /> Showing {filtered.length} of {reports.length} report
-          {reports.length === 1 ? '' : 's'}
-        </p>
-
-        {/* List */}
-        {loading ? (
-          <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">Loading...</p>
-        ) : filtered.length === 0 ? (
-          <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">
-            {reports.length === 0 ? 'No crowd reports yet.' : 'No reports match your filters.'}
-          </p>
-        ) : (
-          <div className="overflow-hidden rounded-[2rem] bg-white/80 shadow-sm ring-1 ring-sand backdrop-blur">
-            {/* Header (desktop only) */}
-            <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 border-b border-sand px-6 py-3 text-xs font-semibold uppercase tracking-wide text-latte md:grid">
-              <span>Place</span>
-              <span>Level</span>
-              <span>Reported by</span>
-              <span className="w-24 text-right">Action</span>
+        {/* One big card: filters + report cards */}
+        <section className="overflow-hidden rounded-[2rem] bg-white/90 shadow-md ring-1 ring-sand backdrop-blur">
+          {/* Toolbar */}
+          <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1.4fr_1fr_1fr_auto]">
+            <div className="relative">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-latte"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by user or place"
+                className={`${input} pl-11`}
+              />
             </div>
 
-            <ul className="divide-y divide-sand">
-              {filtered.map((r) => {
-                const style = levelStyles[r.level] || levelStyles.Okay;
-                return (
-                  <li
-                    key={r.id}
-                    className="grid items-center gap-3 px-6 py-4 md:grid-cols-[1.4fr_1fr_1.2fr_auto] md:gap-4"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <MapPin size={15} className="shrink-0 text-moss" />
-                      <span className="truncate font-display text-lg font-semibold text-espresso">
-                        {r.place_name}
-                      </span>
-                    </div>
+            <select value={placeFilter} onChange={(e) => setPlaceFilter(e.target.value)} className={input}>
+              <option value="">All places</option>
+              {places.map(([id, name]) => (
+                <option key={id} value={id}>{name}</option>
+              ))}
+            </select>
 
-                    <div>
-                      <span
-                        className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ${style.pill}`}
-                      >
-                        <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
-                        {r.level}
-                      </span>
-                    </div>
+            <select value={levelFilter} onChange={(e) => setLevelFilter(e.target.value)} className={input}>
+              <option value="">All levels</option>
+              {LEVELS.map((l) => (
+                <option key={l} value={l}>{l}</option>
+              ))}
+            </select>
 
-                    <div className="min-w-0 text-sm">
-                      <p className="truncate font-medium text-espresso">{r.username}</p>
-                      <p className="flex items-center gap-1 text-xs text-latte" title={formatDate(r.created_at)}>
-                        <Clock size={12} /> {timeAgo(r.created_at)} · {formatDate(r.created_at)}
-                      </p>
-                    </div>
-
-                    <div className="md:w-24 md:text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(r.id)}
-                        className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 transition hover:bg-red-50"
-                      >
-                        <Trash2 size={14} /> Remove
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            <button
+              type="button"
+              onClick={clearFilters}
+              disabled={!hasFilters}
+              className="rounded-full px-5 py-3 text-sm text-latte ring-1 ring-sand transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Clear
+            </button>
           </div>
-        )}
+
+          <div className="border-t border-sand" />
+
+          {/* List area */}
+          <div className="bg-sand/20 p-4 sm:p-6">
+            {(message || error) && (
+              <div className="mb-4 space-y-2">
+                {message && (
+                  <p className="rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
+                    {message}
+                  </p>
+                )}
+                {error && (
+                  <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
+                    {error}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {loading ? (
+              <p className="p-8 text-center text-latte">Loading...</p>
+            ) : filtered.length === 0 ? (
+              <p className="p-8 text-center text-latte">
+                {reports.length === 0 ? 'No crowd reports yet.' : 'No reports match your filters.'}
+              </p>
+            ) : (
+              <>
+                <p className="mb-3 flex items-center gap-2 text-sm text-latte">
+                  <Users size={15} /> Showing {filtered.length} of {reports.length} report
+                  {reports.length === 1 ? '' : 's'}
+                </p>
+
+                {/* Column labels (desktop only) */}
+                <div className="hidden grid-cols-[1.4fr_1fr_1.2fr_auto] gap-4 px-6 pb-2 text-xs font-semibold uppercase tracking-wide text-latte md:grid">
+                  <span>Place</span>
+                  <span>Level</span>
+                  <span>Reported by</span>
+                  <span className="w-24 text-right">Action</span>
+                </div>
+
+                <ul className="space-y-3">
+                  {filtered.map((r) => {
+                    const style = levelStyles[r.level] || levelStyles.Okay;
+                    return (
+                      <li
+                        key={r.id}
+                        className="grid items-center gap-3 rounded-3xl bg-white px-6 py-4 shadow-sm ring-1 ring-sand md:grid-cols-[1.4fr_1fr_1.2fr_auto] md:gap-4"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <MapPin size={15} className="shrink-0 text-moss" />
+                          <span className="truncate font-display text-lg font-semibold text-espresso">
+                            {r.place_name}
+                          </span>
+                        </div>
+
+                        <div>
+                          <span
+                            className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium ring-1 ${style.pill}`}
+                          >
+                            <span className={`h-2.5 w-2.5 rounded-full ${style.dot}`} />
+                            {r.level}
+                          </span>
+                        </div>
+
+                        <div className="min-w-0 text-sm">
+                          <p className="truncate font-medium text-espresso">{r.username}</p>
+                          <p
+                            className="flex items-center gap-1 text-xs text-latte"
+                            title={formatDate(r.created_at)}
+                          >
+                            <Clock size={12} /> {timeAgo(r.created_at)} · {formatDate(r.created_at)}
+                          </p>
+                        </div>
+
+                        <div className="md:w-24 md:text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(r.id)}
+                            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 transition hover:bg-red-50"
+                          >
+                            <Trash2 size={14} /> Remove
+                          </button>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+          </div>
+        </section>
       </main>
     </div>
   );

@@ -88,124 +88,142 @@ function AdminUsers() {
           crowd reports.
         </p>
 
-        <div className="mb-5 grid gap-3 rounded-[2rem] bg-white/80 p-4 shadow-sm ring-1 ring-sand backdrop-blur md:grid-cols-[1fr_auto]">
-          <div className="relative">
-            <Search size={16} className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-latte" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by username or email"
-              className={`${input} pl-11`}
-            />
+        {/* One big card: search + filters + user cards */}
+        <section className="overflow-hidden rounded-[2rem] bg-white/90 shadow-md ring-1 ring-sand backdrop-blur">
+          {/* Toolbar */}
+          <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1fr_auto]">
+            <div className="relative">
+              <Search
+                size={16}
+                className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-latte"
+              />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by username or email"
+                className={`${input} pl-11`}
+              />
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {FILTERS.map((f) => (
+                <button key={f} onClick={() => setFilter(f)} className={pill(filter === f)}>
+                  {f}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
-              <button key={f} onClick={() => setFilter(f)} className={pill(filter === f)}>
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
 
-        {message && (
-          <p className="mb-4 rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
-            {message}
-          </p>
-        )}
-        {error && (
-          <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
-            {error}
-          </p>
-        )}
+          <div className="border-t border-sand" />
 
-        {loading ? (
-          <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">Loading...</p>
-        ) : shown.length === 0 ? (
-          <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">
-            No users match.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {shown.map((u) => {
-              const isAdmin = u.role === 'admin';
-              return (
-                <li
-                  key={u.id}
-                  className={`rounded-3xl p-5 shadow-sm ring-1 backdrop-blur ${
-                    u.is_suspended ? 'bg-red-50/80 ring-red-100' : 'bg-white/80 ring-sand'
-                  }`}
-                >
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center">
-                    <div className="flex min-w-0 flex-1 items-center gap-4">
-                      <Avatar name={u.username} avatar={u.avatar} size={48} />
-                      <div className="min-w-0">
-                        <p className="flex flex-wrap items-center gap-2 font-semibold text-espresso">
-                          {u.username}
-                          {isAdmin && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-moss/15 px-2 py-0.5 text-xs font-medium text-moss-dark">
-                              <ShieldCheck size={12} /> Admin
+          {/* List area */}
+          <div className="bg-sand/20 p-4 sm:p-6">
+            {(message || error) && (
+              <div className="mb-4 space-y-2">
+                {message && (
+                  <p className="rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
+                    {message}
+                  </p>
+                )}
+                {error && (
+                  <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
+                    {error}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {loading ? (
+              <p className="p-8 text-center text-latte">Loading...</p>
+            ) : shown.length === 0 ? (
+              <p className="p-8 text-center text-latte">No users match.</p>
+            ) : (
+              <ul className="space-y-3">
+                {shown.map((u) => {
+                  const isAdmin = u.role === 'admin';
+                  return (
+                    <li
+                      key={u.id}
+                      className={`rounded-3xl p-5 shadow-sm ring-1 ${
+                        u.is_suspended ? 'bg-red-50 ring-red-100' : 'bg-white ring-sand'
+                      }`}
+                    >
+                      <div className="flex flex-col gap-4 md:flex-row md:items-center">
+                        <div className="flex min-w-0 flex-1 items-center gap-4">
+                          <Avatar name={u.username} avatar={u.avatar} size={48} />
+                          <div className="min-w-0">
+                            <p className="flex flex-wrap items-center gap-2 font-semibold text-espresso">
+                              {u.username}
+                              {isAdmin && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-moss/15 px-2 py-0.5 text-xs font-medium text-moss-dark">
+                                  <ShieldCheck size={12} /> Admin
+                                </span>
+                              )}
+                              {u.is_suspended ? (
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+                                  Suspended
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="truncate text-sm text-latte">{u.email}</p>
+                            <p className="text-xs text-latte/80">Joined {formatDate(u.created_at)}</p>
+                          </div>
+                        </div>
+
+                        {!isAdmin && (
+                          <div className="flex flex-col gap-2 text-sm text-latte md:w-80">
+                            {/* Row 1: points + badge */}
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-full bg-sand px-3 py-1 text-xs font-bold text-moss-dark">
+                                {u.points} pts
+                              </span>
+                              {u.badge && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-moss/10 px-2.5 py-1 text-xs font-medium text-moss-dark">
+                                  <Award size={12} /> {u.badge}
+                                </span>
+                              )}
+                            </div>
+                            {/* Row 2: stats, laging nasa ilalim */}
+                            <span className="text-xs">
+                              {u.reviews} reviews · {u.ratings} ratings · {u.crowd_reports} reports ·{' '}
+                              {u.cafes_suggested} cafés
                             </span>
-                          )}
-                          {u.is_suspended ? (
-                            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
-                              Suspended
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="truncate text-sm text-latte">{u.email}</p>
-                        <p className="text-xs text-latte/80">Joined {formatDate(u.created_at)}</p>
-                      </div>
-                    </div>
-
-                    {!isAdmin && (
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-latte md:w-80">
-                        <span className="rounded-full bg-sand px-3 py-1 text-xs font-bold text-moss-dark">
-                          {u.points} pts
-                        </span>
-                        {u.badge && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-moss/10 px-2.5 py-1 text-xs font-medium text-moss-dark">
-                            <Award size={12} /> {u.badge}
-                          </span>
+                          </div>
                         )}
-                        <span className="text-xs">
-                          {u.reviews} reviews · {u.ratings} ratings · {u.crowd_reports} reports ·{' '}
-                          {u.cafes_suggested} cafés
-                        </span>
-                      </div>
-                    )}
 
-                    <div className="flex shrink-0 gap-2">
-                      {!isAdmin && (
-                        <Link
-                          to={`/users/${u.id}`}
-                          className="rounded-full px-4 py-2 text-sm font-medium text-latte ring-1 ring-sand hover:bg-sand"
-                        >
-                          Profile
-                        </Link>
-                      )}
-                      {!isAdmin &&
-                        (u.is_suspended ? (
-                          <button
-                            onClick={() => handleSuspend(u, false)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-moss-dark ring-1 ring-moss/40 hover:bg-moss/10"
-                          >
-                            <RotateCcw size={14} /> Reactivate
-                          </button>
-                        ) : (
-                          <button
-                            onClick={() => handleSuspend(u, true)}
-                            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50"
-                          >
-                            <Ban size={14} /> Suspend
-                          </button>
-                        ))}
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+                        <div className="flex shrink-0 gap-2">
+                          {!isAdmin && (
+                            <Link
+                              to={`/users/${u.id}`}
+                              className="rounded-full px-4 py-2 text-sm font-medium text-latte ring-1 ring-sand hover:bg-sand"
+                            >
+                              Profile
+                            </Link>
+                          )}
+                          {!isAdmin &&
+                            (u.is_suspended ? (
+                              <button
+                                onClick={() => handleSuspend(u, false)}
+                                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-moss-dark ring-1 ring-moss/40 hover:bg-moss/10"
+                              >
+                                <RotateCcw size={14} /> Reactivate
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleSuspend(u, true)}
+                                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-red-600 ring-1 ring-red-200 hover:bg-red-50"
+                              >
+                                <Ban size={14} /> Suspend
+                              </button>
+                            ))}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </section>
       </main>
     </div>
   );
