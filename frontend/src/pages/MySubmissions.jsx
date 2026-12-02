@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, Coffee } from 'lucide-react';
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
@@ -29,82 +29,163 @@ function MySubmissions() {
       <Backdrop />
       <Navbar />
 
-      <main className="mx-auto max-w-2xl px-6 py-10">
-        <div className="flex items-end justify-between gap-4">
+      <main className="mx-auto max-w-4xl px-5 py-10 sm:px-6 lg:py-14">
+
+        {/* Page Heading */}
+        <div className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-4xl font-bold text-espresso">My submissions</h1>
-            <p className="mt-1 text-latte">Track the cafés you suggested.</p>
+            <h1 className="font-display text-4xl font-bold text-espresso">
+              My submissions
+            </h1>
+            <p className="mt-2 text-sm text-latte sm:text-base">
+              Track the cafés you suggested.
+            </p>
           </div>
+
           <Link
             to="/suggest"
-            className="flex shrink-0 items-center gap-1 rounded-full bg-moss px-4 py-2 text-sm font-semibold text-white transition hover:bg-moss-dark"
+            className="flex shrink-0 items-center gap-2 rounded-full bg-moss px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-moss-dark hover:shadow-md sm:px-5 sm:py-3 sm:text-base"
           >
-            <Plus size={16} /> Suggest
+            <Plus size={17} />
+            Suggest
           </Link>
         </div>
 
-        <div className="mt-6 space-y-3">
-          {loading && <p className="text-latte">Loading...</p>}
+        {/* Main Submissions Container */}
+        <section className="overflow-hidden rounded-[2.25rem] border border-[#E8DECE] bg-[#FFFDFA]/90 shadow-[0_8px_30px_rgba(91,76,54,0.08)] backdrop-blur-md">
 
-          {!loading && items.length === 0 && (
-            <div className="rounded-[2rem] bg-white/80 p-8 text-center ring-1 ring-sand backdrop-blur">
-              <p className="text-latte">You have not suggested any cafés yet.</p>
-              <Link to="/suggest" className="mt-2 inline-block font-semibold text-moss underline">
-                Suggest your first café
-              </Link>
-            </div>
-          )}
-
-          {items.map((s) => (
-            <div
-              key={s.id}
-              className="rounded-3xl bg-white/80 p-5 shadow-sm ring-1 ring-sand backdrop-blur"
-            >
-              {s.image && s.status !== 'rejected' && (
-                <img src={`/places/${s.image}`} alt={s.name}
-                  className="mb-3 h-36 w-full rounded-2xl object-cover"
-                />
-              )}
-
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-display text-xl font-bold text-espresso">{s.name}</h3>
-                  <p className="text-sm text-latte">{s.address || 'No address'}</p>
-                </div>
-                <span
-                  className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold capitalize ring-1 ${BADGE[s.status]}`}
-                >
-                  {s.status}
-                </span>
-              </div>
-
-              {s.status === 'pending' && (
-                <p className="mt-3 text-sm text-latte">Waiting for admin review.</p>
-              )}
-
-              {s.status === 'approved' && (
-                <p className="mt-3 text-sm text-moss-dark">
-                  Approved! You earned 20 points.{' '}
-                  {s.place_id && (
-                    <Link to={`/places/${s.place_id}`} className="font-semibold underline">
-                      View café
-                    </Link>
-                  )}
-                </p>
-              )}
-
-              {s.status === 'rejected' && (
-                <p className="mt-3 rounded-2xl bg-red-50 px-4 py-2 text-sm text-red-700">
-                  Reason: {s.reject_reason}
-                </p>
-              )}
-
-              <p className="mt-3 text-xs text-latte/70">
-                Submitted {new Date(s.created_at).toLocaleDateString()}
+          {/* Container Header */}
+          <div className="flex items-center justify-between gap-3 border-b border-sand/80 px-5 py-5 sm:px-8 sm:py-6">
+            <div>
+              <h2 className="font-display text-xl font-bold text-espresso sm:text-2xl">
+                Your café suggestions
+              </h2>
+              <p className="mt-1 text-sm text-latte sm:text-base">
+                Follow the progress of your submissions.
               </p>
             </div>
-          ))}
-        </div>
+
+            {!loading && (
+              <span className="shrink-0 rounded-full bg-[#F0EADD] px-3.5 py-1.5 text-xs font-semibold text-moss-dark sm:text-sm">
+                {items.length} {items.length === 1 ? 'submission' : 'submissions'}
+              </span>
+            )}
+          </div>
+
+          {/* Submission Content */}
+          <div className="space-y-5 p-4 sm:p-7">
+
+            {loading && (
+              <div className="py-14 text-center">
+                <p className="text-sm text-latte sm:text-base">Loading your submissions...</p>
+              </div>
+            )}
+
+            {!loading && items.length === 0 && (
+              <div className="rounded-3xl border border-dashed border-[#DCCFB9] bg-[#F8F4EC]/70 px-6 py-14 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-[#EDE7DA] text-moss">
+                  <Coffee size={26} />
+                </div>
+
+                <h3 className="font-display text-xl font-bold text-espresso sm:text-2xl">
+                  No submissions yet
+                </h3>
+
+                <p className="mx-auto mt-2 max-w-sm text-sm text-latte sm:text-base">
+                  Found a café worth sharing? Suggest it and help others discover a new favorite.
+                </p>
+
+                <Link
+                  to="/suggest"
+                  className="mt-5 inline-flex items-center gap-2 rounded-full bg-moss px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-moss-dark sm:text-base"
+                >
+                  <Plus size={17} />
+                  Suggest your first café
+                </Link>
+              </div>
+            )}
+
+            {!loading && items.map((s) => (
+              <article
+                key={s.id}
+                className="rounded-3xl border border-[#EAE2D6] bg-white p-4 shadow-[0_2px_8px_rgba(91,76,54,0.04)] transition duration-200 hover:border-[#D8CCB9] hover:shadow-[0_5px_15px_rgba(91,76,54,0.07)] sm:p-6"
+              >
+                {s.image && s.status !== 'rejected' && (
+                  <img
+                    src={`/places/${s.image}`}
+                    alt={s.name}
+                    className="mb-4 h-44 w-full rounded-2xl object-cover sm:h-60"
+                  />
+                )}
+
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-bold text-espresso">
+                      {s.name}
+                    </h3>
+                    <p className="mt-1 text-sm text-latte sm:text-base">
+                      {s.address || 'No address'}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`shrink-0 rounded-full px-3.5 py-1 text-xs font-semibold capitalize ring-1 sm:text-sm ${BADGE[s.status] || 'bg-gray-100 text-gray-700 ring-gray-200'}`}
+                  >
+                    {s.status}
+                  </span>
+                </div>
+
+                {s.status === 'pending' && (
+                  <div className="mt-4 rounded-2xl bg-amber-50/80 px-4 py-3.5">
+                    <p className="text-sm text-amber-800 sm:text-base">
+                      Your suggestion is waiting for admin review.
+                    </p>
+                  </div>
+                )}
+
+                {s.status === 'approved' && (
+                  <div className="mt-4 rounded-2xl bg-moss/10 px-4 py-3.5">
+                    <p className="text-sm text-moss-dark sm:text-base">
+                      Approved! You earned 20 points.{' '}
+                      {s.place_id && (
+                        <Link
+                          to={`/places/${s.place_id}`}
+                          className="font-semibold underline underline-offset-2 hover:text-moss"
+                        >
+                          View café
+                        </Link>
+                      )}
+                    </p>
+                  </div>
+                )}
+
+                {s.status === 'rejected' && (
+                  <div className="mt-4 rounded-2xl bg-red-50 px-4 py-3.5">
+                    <p className="text-sm font-medium text-red-700 sm:text-base">
+                      Reason for rejection
+                    </p>
+                    <p className="mt-1 text-sm text-red-600 sm:text-base">
+                      {s.reject_reason || 'No reason provided.'}
+                    </p>
+                  </div>
+                )}
+
+                <p className="mt-4 text-xs text-latte/70 sm:text-sm">
+                  Submitted {new Date(s.created_at).toLocaleDateString()}
+                </p>
+              </article>
+            ))}
+          </div>
+
+          {/* Container Footer */}
+          {!loading && items.length > 0 && (
+            <div className="border-t border-sand/80 bg-[#FAF7F1]/70 px-5 py-4 sm:px-8">
+              <p className="text-center text-xs text-latte sm:text-sm">
+                Thank you for helping the LUNAN community discover more cafés.
+              </p>
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );
