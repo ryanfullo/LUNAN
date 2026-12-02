@@ -112,10 +112,10 @@ const makeUniqueUsername = async (base) => {
 // Log in or sign up with a Google ID token (sent by the "Continue with Google" button)
 exports.googleLogin = async (req, res) => {
   try {
-    const { credential } = req.body;
+    const { accessToken } = req.body;
 
-    if (!credential) {
-      return res.status(400).json({ message: 'Google credential is required.' });
+    if (!accessToken) {
+      return res.status(400).json({ message: 'Google access token is required.' });
     }
 
     if (!process.env.GOOGLE_CLIENT_ID) {
@@ -123,24 +123,40 @@ exports.googleLogin = async (req, res) => {
       return res.status(500).json({ message: 'Google sign-in is not configured.' });
     }
 
-    // Ask Google's library to verify the token (signature, expiry, and that it was made for our app)
-    let payload;
+    // Ask Google about this access token, and make sure it was made for OUR app
+    let info;
     try {
-      const ticket = await googleClient.verifyIdToken({
-        idToken: credential,
-        audience: process.env.GOOGLE_CLIENT_ID,
-      });
-      payload = ticket.getPayload();
+      info = await googleClient.getTokenInfo(accessToken);
     } catch (verifyErr) {
       return res.status(401).json({ message: 'Invalid Google token.' });
     }
 
-    if (!payload || !payload.email || !payload.email_verified) {
+    if (!info || info.aud !== process.env.GOOGLE_CLIENT_ID) {
+      return res.status(401).json({ message: 'Invalid Google token.' });
+    }
+
+    const verified = info.email_verified === true || info.email_verified === 'true';
+    const googleId = info.sub || info.user_id;
+
+    if (!info.email || !verified || !googleId) {
       return res.status(401).json({ message: 'Your Google email is not verified.' });
     }
 
-    const googleId = payload.sub;
-    const email = payload.email.toLowerCase();
+    const email = info.email.toLowerCase();
+
+    // Get the display name (only used to suggest a username)
+    let displayName = '';
+    try {
+      const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (profileRes.ok) {
+        const profile = await profileRes.json();
+        displayName = profile.name || '';
+      }
+    } catch (profileErr) {
+      // No name? We fall back to the part of the email before the @
+    }
 
     // 1) Already signed in with this Google account before?
     let [rows] = await db.query(
@@ -164,7 +180,7 @@ exports.googleLogin = async (req, res) => {
 
     // 3) New person: create the account (no password)
     if (!user) {
-      const username = await makeUniqueUsername(payload.name || email.split('@')[0]);
+      const username = await makeUniqueUsername(displayName || email.split('@')[0]);
 
       const [result] = await db.query(
         `INSERT INTO users (username, email, password_hash, provider, provider_id)
