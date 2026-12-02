@@ -24,7 +24,7 @@ function Home() {
       <Navbar />
 
       <main className="w-full px-6 pb-16 pt-6 lg:px-10">
-        {/* Hero */}
+        {/* Hero (same size as the Explore hero) */}
         <section className="relative overflow-hidden rounded-[2rem] bg-white/50 shadow-sm ring-1 ring-sand backdrop-blur-sm">
           {/* Image with fade. Put your picture at frontend/public/home-hero.jpg */}
           <div
@@ -50,39 +50,55 @@ function Home() {
             )}
           </div>
 
-          <div className="relative z-10 px-8 py-14 md:max-w-[55%] md:py-20">
-            <h1 className="font-display text-5xl font-bold italic leading-tight text-moss-dark md:text-6xl">
-              Find the place that feels like you.
-            </h1>
-            <p className="mt-4 max-w-md text-latte">
-              Discover cafés, explore hidden gems, and find your kind of place.
-            </p>
+          <div className="relative z-10 px-8 py-12 md:max-w-[55%] md:py-16">
+            {/* Invisible copy of the Explore hero text: makes this card the exact same height as Explore */}
+            <div aria-hidden="true" className="pointer-events-none invisible hidden md:block">
+              <h1 className="font-display text-5xl font-bold leading-tight text-espresso md:text-6xl">
+                Explore Cafés
+              </h1>
+              <p className="mt-3 max-w-md text-latte">
+                Discover cozy cafés, hidden gems, and your next favorite spot to study, work, or unwind.
+              </p>
+              <div className="mt-6 flex max-w-lg items-center gap-2 p-1.5 pl-5">
+                <span className="px-5 py-2 text-sm font-semibold">Search</span>
+              </div>
+            </div>
 
-            <form
-              onSubmit={handleSearch}
-              className="mt-7 flex max-w-lg items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-sm ring-1 ring-sand"
-            >
-              <Search size={18} className="shrink-0 text-latte" />
-              <input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="Search for cafés, places, or vibes..."
-                className="w-full bg-transparent text-sm outline-none placeholder:text-latte/70"
-              />
-              <button
-                type="submit"
-                className="flex shrink-0 items-center gap-2 rounded-full bg-moss px-5 py-2 text-sm font-semibold text-white transition hover:bg-moss-dark"
+            {/* Real Home content */}
+            <div className="md:absolute md:inset-x-8 md:inset-y-0 md:flex md:flex-col md:justify-center">
+              <h1 className="font-display text-4xl font-bold leading-tight text-espresso md:text-5xl">
+                Find the place that feels like you.
+              </h1>
+              <p className="mt-3 max-w-md text-latte">
+                Discover cafés, explore hidden gems, and find your kind of place.
+              </p>
+
+              <form
+                onSubmit={handleSearch}
+                className="mt-5 flex max-w-lg items-center gap-2 rounded-full bg-white p-1.5 pl-5 shadow-sm ring-1 ring-sand"
               >
-                Search <ArrowRight size={16} />
-              </button>
-            </form>
+                <Search size={18} className="shrink-0 text-latte" />
+                <input
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder="Search for cafés, places, or vibes..."
+                  className="w-full bg-transparent text-sm outline-none placeholder:text-latte/70"
+                />
+                <button
+                  type="submit"
+                  className="flex shrink-0 items-center gap-2 rounded-full bg-moss px-5 py-2 text-sm font-semibold text-white transition hover:bg-moss-dark"
+                >
+                  Search <ArrowRight size={16} />
+                </button>
+              </form>
 
-            <Link
-              to="/places"
-              className="mt-5 inline-flex items-center gap-2 rounded-full bg-white/80 px-6 py-3 text-sm font-semibold text-moss-dark ring-1 ring-moss/40 transition hover:bg-moss hover:text-white"
-            >
-              <Compass size={18} /> Explore cafés
-            </Link>
+              <Link
+                to="/places"
+                className="mt-3 inline-flex w-fit items-center gap-2 rounded-full bg-white/80 px-6 py-2.5 text-sm font-semibold text-moss-dark ring-1 ring-moss/40 transition hover:bg-moss hover:text-white"
+              >
+                <Compass size={18} /> Explore cafés
+              </Link>
+            </div>
           </div>
         </section>
 

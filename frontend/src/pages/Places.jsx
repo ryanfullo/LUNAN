@@ -111,7 +111,7 @@ function Places() {
       <Navbar />
 
       <main className="w-full px-6 pb-16 pt-6 lg:px-10">
-        {/* Hero */}
+        {/* Hero (same size as the Home hero) */}
         <section className="relative overflow-hidden rounded-[2rem] bg-white/50 shadow-sm ring-1 ring-sand backdrop-blur-sm">
           <div
             className="absolute inset-y-0 right-0 hidden w-3/5 md:block"
