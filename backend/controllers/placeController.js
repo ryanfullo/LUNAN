@@ -1,5 +1,8 @@
 const db = require('../config/db');
 
+const MAX_IMAGES = 6;
+const SAFE_FILENAME = /^[A-Za-z0-9._-]+$/;
+
 // Attach tags and activities to a list of places
 const attachDetails = async (places) => {
   if (places.length === 0) return places;
@@ -40,6 +43,42 @@ const saveDetails = async (placeId, tagIds, activities) => {
     const activityValues = activities.map((a) => [placeId, a]);
     await db.query('INSERT INTO place_activities (place_id, activity) VALUES ?', [activityValues]);
   }
+};
+
+// Read the image list from the request body.
+// New forms send `images: ['a.jpg', 'b.jpg']` (the first one is the cover photo).
+// Older forms send a single `image`, so we treat that as a list of one.
+// Returns { error } or { gallery }.
+const readGallery = (body) => {
+  const raw = Array.isArray(body.images) ? body.images : body.image ? [body.image] : [];
+
+  if (raw.length > MAX_IMAGES) {
+    return { error: `You can add up to ${MAX_IMAGES} images.` };
+  }
+
+  const gallery = [];
+  for (const name of raw) {
+    // Only plain filenames (no folders), no duplicates
+    if (typeof name !== 'string' || !SAFE_FILENAME.test(name)) {
+      return { error: 'Invalid image filename.' };
+    }
+    if (!gallery.includes(name)) gallery.push(name);
+  }
+
+  return { gallery };
+};
+
+// Save the images of one place (replaces the old list) and keep places.image as the cover photo.
+// places.image stays so Explore, Hidden gems, Saved cafés, etc. keep working unchanged.
+const saveImages = async (placeId, gallery) => {
+  await db.query('DELETE FROM place_images WHERE place_id = ?', [placeId]);
+
+  if (gallery.length > 0) {
+    const values = gallery.map((filename, index) => [placeId, filename, index]);
+    await db.query('INSERT INTO place_images (place_id, filename, sort_order) VALUES ?', [values]);
+  }
+
+  await db.query('UPDATE places SET image = ? WHERE id = ?', [gallery[0] || null, placeId]);
 };
 
 // Get all places, with optional filters (public)
@@ -101,7 +140,7 @@ exports.getPlaces = async (req, res) => {
   }
 };
 
-// Get one place (public)
+// Get one place (public), including all its images (cover first)
 exports.getPlace = async (req, res) => {
   try {
     const [rows] = await db.query(
@@ -117,6 +156,13 @@ exports.getPlace = async (req, res) => {
       return res.status(404).json({ message: 'Place not found.' });
     }
     const [place] = await attachDetails(rows);
+
+    const [imageRows] = await db.query(
+      'SELECT filename FROM place_images WHERE place_id = ? ORDER BY sort_order, id',
+      [req.params.id]
+    );
+    place.images = imageRows.map((r) => r.filename);
+
     res.json(place);
   } catch (err) {
     console.error(err);
@@ -127,19 +173,25 @@ exports.getPlace = async (req, res) => {
 // Add a place (admin)
 exports.createPlace = async (req, res) => {
   try {
-    const { name, address, description, latitude, longitude, image, tag_ids, activities } = req.body;
+    const { name, address, description, latitude, longitude, tag_ids, activities } = req.body;
 
     if (!name) {
       return res.status(400).json({ message: 'Place name is required.' });
     }
 
+    const { gallery, error } = readGallery(req.body);
+    if (error) {
+      return res.status(400).json({ message: error });
+    }
+
     const [result] = await db.query(
       `INSERT INTO places (name, address, description, latitude, longitude, image)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [name, address || null, description || null, latitude || null, longitude || null, image || null]
+      [name, address || null, description || null, latitude || null, longitude || null, gallery[0] || null]
     );
 
     await saveDetails(result.insertId, tag_ids, activities);
+    await saveImages(result.insertId, gallery);
 
     res.status(201).json({ message: 'Place created.', id: result.insertId });
   } catch (err) {
@@ -151,17 +203,22 @@ exports.createPlace = async (req, res) => {
 // Edit a place (admin)
 exports.updatePlace = async (req, res) => {
   try {
-    const { name, address, description, latitude, longitude, image, tag_ids, activities } = req.body;
+    const { name, address, description, latitude, longitude, tag_ids, activities } = req.body;
 
     if (!name) {
       return res.status(400).json({ message: 'Place name is required.' });
+    }
+
+    const { gallery, error } = readGallery(req.body);
+    if (error) {
+      return res.status(400).json({ message: error });
     }
 
     const [result] = await db.query(
       `UPDATE places
        SET name = ?, address = ?, description = ?, latitude = ?, longitude = ?, image = ?
        WHERE id = ?`,
-      [name, address || null, description || null, latitude || null, longitude || null, image || null, req.params.id]
+      [name, address || null, description || null, latitude || null, longitude || null, gallery[0] || null, req.params.id]
     );
 
     if (result.affectedRows === 0) {
@@ -169,6 +226,7 @@ exports.updatePlace = async (req, res) => {
     }
 
     await saveDetails(req.params.id, tag_ids, activities);
+    await saveImages(req.params.id, gallery);
 
     res.json({ message: 'Place updated.' });
   } catch (err) {

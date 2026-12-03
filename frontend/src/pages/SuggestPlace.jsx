@@ -1,11 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Send, MapPin, Store, ImagePlus, X } from 'lucide-react';
+import { Send, MapPin, Store, ImagePlus, X, Star } from 'lucide-react';
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 
 const ACTIVITIES = ['study', 'work', 'conversation', 'relaxation'];
+const MAX_PHOTOS = 6;
+const MAX_SIZE = 3 * 1024 * 1024;
+const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 
 const emptyForm = {
   name: '',
@@ -23,8 +26,7 @@ function SuggestPlace() {
 
   const [tags, setTags] = useState([]);
   const [form, setForm] = useState(emptyForm);
-  const [photo, setPhoto] = useState(null);
-  const [preview, setPreview] = useState('');
+  const [photos, setPhotos] = useState([]); // File objects. The first one is the cover.
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [sending, setSending] = useState(false);
@@ -33,15 +35,11 @@ function SuggestPlace() {
     API.get('/places/tags').then((res) => setTags(res.data));
   }, []);
 
+  // Preview URLs for the chosen files, cleaned up when the list changes
+  const previews = useMemo(() => photos.map((file) => URL.createObjectURL(file)), [photos]);
   useEffect(() => {
-    if (!photo) {
-      setPreview('');
-      return;
-    }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+    return () => previews.forEach((url) => URL.revokeObjectURL(url));
+  }, [previews]);
 
   if (!user) return <Navigate to="/login" />;
   if (user.role === 'admin') return <Navigate to="/admin/places" />;
@@ -60,17 +58,41 @@ function SuggestPlace() {
     });
   };
 
-  const handlePhoto = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      setError('Image must be 3 MB or smaller.');
-      e.target.value = '';
-      return;
-    }
-    setError('');
-    setPhoto(file);
+  const handlePhotos = (e) => {
+    const chosen = Array.from(e.target.files || []);
     e.target.value = '';
+    if (chosen.length === 0) return;
+
+    const problems = [];
+    const accepted = [];
+
+    for (const file of chosen) {
+      if (!ALLOWED.includes(file.type)) {
+        problems.push(`${file.name}: only JPG, PNG, or WEBP.`);
+      } else if (file.size > MAX_SIZE) {
+        problems.push(`${file.name}: must be 3 MB or smaller.`);
+      } else {
+        accepted.push(file);
+      }
+    }
+
+    const room = MAX_PHOTOS - photos.length;
+    if (accepted.length > room) {
+      problems.push(`You can add up to ${MAX_PHOTOS} photos.`);
+    }
+
+    setPhotos([...photos, ...accepted.slice(0, Math.max(room, 0))]);
+    setError(problems.join(' '));
+  };
+
+  const removePhoto = (index) => {
+    setPhotos(photos.filter((_, i) => i !== index));
+    setError('');
+  };
+
+  const makeCover = (index) => {
+    const picked = photos[index];
+    setPhotos([picked, ...photos.filter((_, i) => i !== index)]);
   };
 
   const handleSubmit = async (e) => {
@@ -85,14 +107,14 @@ function SuggestPlace() {
       data.append('description', form.description);
       data.append('activities', form.activities.join(','));
       data.append('tag_ids', form.tag_ids.join(','));
-      if (photo) data.append('image', photo);
+      photos.forEach((file) => data.append('images', file));
 
       const res = await API.post('/submissions', data, {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       setMessage(res.data.message);
       setForm(emptyForm);
-      setPhoto(null);
+      setPhotos([]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong.');
@@ -175,31 +197,67 @@ function SuggestPlace() {
           </div>
 
           <div className="mt-8">
-            <p className="mb-3 text-sm font-semibold text-espresso">Photo</p>
-            {preview ? (
-              <div className="relative overflow-hidden rounded-3xl ring-1 ring-sand">
-                <img src={preview} alt="Preview" className="h-64 w-full object-cover" />
-                <button
-                  type="button"
-                  onClick={() => setPhoto(null)}
-                  aria-label="Remove photo"
-                  className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 text-espresso shadow hover:bg-white"
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-espresso">Photos</p>
+              <p className="text-xs text-latte">
+                {photos.length} / {MAX_PHOTOS}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {photos.map((file, index) => (
+                <div
+                  key={`${file.name}-${file.lastModified}-${index}`}
+                  className="group relative aspect-[4/3] overflow-hidden rounded-2xl ring-1 ring-sand"
                 >
-                  <X size={16} />
-                </button>
-              </div>
-            ) : (
-              <label className="flex h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-sand bg-white/60 text-latte transition hover:border-moss hover:text-moss">
-                <ImagePlus size={28} />
-                <span className="text-sm">Click to add a photo (JPG, PNG, WEBP, max 3 MB)</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={handlePhoto}
-                  className="hidden"
-                />
-              </label>
-            )}
+                  <img src={previews[index]} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+
+                  {index === 0 ? (
+                    <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-moss px-2.5 py-1 text-xs font-semibold text-white shadow">
+                      <Star size={11} className="fill-white" /> Cover
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => makeCover(index)}
+                      className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2.5 py-1 text-xs font-medium text-espresso shadow transition hover:bg-white"
+                    >
+                      Make cover
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => removePhoto(index)}
+                    aria-label={`Remove photo ${index + 1}`}
+                    className="absolute right-2 top-2 rounded-full bg-white/90 p-1.5 text-espresso shadow transition hover:bg-white"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+
+              {photos.length < MAX_PHOTOS && (
+                <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-sand bg-white/60 px-2 text-center text-latte transition hover:border-moss hover:text-moss">
+                  <ImagePlus size={24} />
+                  <span className="text-sm font-medium">
+                    {photos.length === 0 ? 'Add photos' : 'Add more'}
+                  </span>
+                  <span className="text-xs">JPG, PNG, WEBP · 3 MB each</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    onChange={handlePhotos}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
+            <p className="mt-2 text-xs text-latte">
+              The first photo is the cover. You can add up to {MAX_PHOTOS}.
+            </p>
           </div>
 
           <div className="mt-8">

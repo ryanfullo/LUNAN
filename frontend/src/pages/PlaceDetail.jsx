@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -15,6 +15,10 @@ import {
   Pencil,
   UserRound,
   Award,
+  Images,
+  ChevronLeft,
+  ChevronRight,
+  X,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import API from '../services/api';
@@ -81,6 +85,8 @@ function PlaceDetail() {
   const [crowdMessage, setCrowdMessage] = useState('');
   const [history, setHistory] = useState([]);
   const [saved, setSaved] = useState(false);
+  const [lightbox, setLightbox] = useState(null); // index of the open photo, or null
+  const touchStartX = useRef(null);
 
   const loadSummary = () => API.get(`/places/${id}/ratings`).then((res) => setSummary(res.data));
   const loadReviews = () => API.get(`/places/${id}/reviews`).then((res) => setReviews(res.data));
@@ -88,6 +94,7 @@ function PlaceDetail() {
   const loadHistory = () => API.get(`/places/${id}/crowd/history`).then((res) => setHistory(res.data));
 
   useEffect(() => {
+    setLightbox(null);
     API.get(`/places/${id}`)
       .then((res) => setPlace(res.data))
       .catch(() => setError('Place not found.'));
@@ -190,6 +197,42 @@ function PlaceDetail() {
     }
   };
 
+  // All photos of this place, cover first. Older places may only have the single `image`.
+  const images = place ? (place.images?.length ? place.images : place.image ? [place.image] : []) : [];
+
+  const goPrev = () => setLightbox((i) => (i - 1 + images.length) % images.length);
+  const goNext = () => setLightbox((i) => (i + 1) % images.length);
+
+  // Keyboard (Esc, arrows) and no page scrolling behind the open viewer
+  useEffect(() => {
+    if (lightbox === null) return undefined;
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') setLightbox(null);
+      if (e.key === 'ArrowRight') setLightbox((i) => (i + 1) % images.length);
+      if (e.key === 'ArrowLeft') setLightbox((i) => (i - 1 + images.length) % images.length);
+    };
+
+    window.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [lightbox, images.length]);
+
+  // Swipe left or right on a phone
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null || images.length < 2) return;
+    const diff = e.changedTouches[0].clientX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(diff) < 50) return;
+    if (diff < 0) goNext();
+    else goPrev();
+  };
+
   if (error || !place) {
     return (
       <div className="min-h-screen">
@@ -224,15 +267,34 @@ function PlaceDetail() {
 
         {/* ROW 1: photo + place info (About is merged in here) */}
         <section className="grid gap-5 lg:grid-cols-[1.1fr_1fr]">
+          {/* The cover photo fills the whole box. The + button opens the other photos. */}
           <div className="relative h-56 overflow-hidden rounded-[2rem] bg-gradient-to-br from-moss/30 to-amber-200 shadow-sm ring-1 ring-sand sm:h-64 lg:h-auto lg:min-h-[280px]">
-            {place.image && (
-              <img
-                src={`/places/${place.image}`}
-                alt={place.name}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
+            {images.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setLightbox(0)}
+                aria-label={`View photos of ${place.name}`}
+                className="absolute inset-0 h-full w-full cursor-zoom-in"
+              >
+                <img
+                  src={`/places/${images[0]}`}
+                  alt={place.name}
+                  className="h-full w-full object-cover"
+                />
+              </button>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+
+            {images.length > 1 && (
+              <button
+                type="button"
+                onClick={() => setLightbox(1)}
+                aria-label={`View ${images.length - 1} more photo${images.length - 1 === 1 ? '' : 's'}`}
+                className="absolute bottom-4 right-4 flex items-center gap-1.5 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-espresso shadow-md transition hover:bg-white"
+              >
+                <Images size={16} /> +{images.length - 1}
+              </button>
+            )}
           </div>
 
           <div className={card}>
@@ -571,6 +633,94 @@ function PlaceDetail() {
           )}
         </section>
       </main>
+
+      {/* Photo viewer */}
+      {lightbox !== null && images.length > 0 && (
+        <div
+          className="fixed inset-0 z-[100] flex flex-col bg-black/90"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${place.name} photos`}
+          onClick={() => setLightbox(null)}
+        >
+          <div className="flex items-center justify-between px-4 py-3 text-white">
+            <p className="truncate text-sm">
+              {place.name} · {lightbox + 1} / {images.length}
+            </p>
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="Close photos"
+              className="rounded-full bg-white/10 p-2 transition hover:bg-white/20"
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          <div
+            className="relative flex min-h-0 flex-1 items-center justify-center px-4"
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0].clientX;
+            }}
+            onTouchEnd={handleTouchEnd}
+          >
+            <img
+              src={`/places/${images[lightbox]}`}
+              alt={`${place.name} photo ${lightbox + 1}`}
+              onClick={(e) => e.stopPropagation()}
+              className="h-full w-full object-contain"
+            />
+
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goPrev();
+                  }}
+                  aria-label="Previous photo"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2.5 text-white transition hover:bg-white/30"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    goNext();
+                  }}
+                  aria-label="Next photo"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2.5 text-white transition hover:bg-white/30"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
+          </div>
+
+          {images.length > 1 && (
+            <div
+              className="flex justify-center gap-2 overflow-x-auto px-4 py-3"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {images.map((filename, index) => (
+                <button
+                  key={filename}
+                  type="button"
+                  onClick={() => setLightbox(index)}
+                  aria-label={`Go to photo ${index + 1}`}
+                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg transition ${
+                    index === lightbox ? 'ring-2 ring-white' : 'opacity-60 hover:opacity-100'
+                  }`}
+                >
+                  <img src={`/places/${filename}`} alt="" className="h-full w-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

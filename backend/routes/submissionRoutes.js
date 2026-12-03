@@ -8,10 +8,10 @@ const {
   rejectSubmission,
 } = require('../controllers/submissionController');
 const { requireAuth, requireAdmin } = require('../middleware/authMiddleware');
-const { uploadImage } = require('../middleware/uploadMiddleware');
+const { uploadImages } = require('../middleware/uploadMiddleware');
 
 // Users
-router.post('/', requireAuth, uploadImage, createSubmission);
+router.post('/', requireAuth, uploadImages, createSubmission);
 router.get('/mine', requireAuth, getMySubmissions);
 
 // Admin

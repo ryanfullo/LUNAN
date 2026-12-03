@@ -7,13 +7,17 @@ import Backdrop from '../components/Backdrop';
 
 const ACTIVITIES = ['study', 'work', 'conversation', 'relaxation'];
 
+const MAX_IMAGES = 6;
+const MAX_SIZE = 3 * 1024 * 1024; // 3 MB each
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 const emptyForm = {
   name: '',
   address: '',
   description: '',
   latitude: '',
   longitude: '',
-  image: '',
+  images: [], // filenames; the first one is the cover photo
   tag_ids: [],
   activities: [],
 };
@@ -156,21 +160,32 @@ function AdminPlaces() {
     API.get('/places/tags').then((res) => setTags(res.data));
   }, []);
 
-  const fillForm = (place) => {
-    setEditingId(place.id);
-    setForm({
-      name: place.name || '',
-      address: place.address || '',
-      description: place.description || '',
-      latitude: place.latitude || '',
-      longitude: place.longitude || '',
-      image: place.image || '',
-      tag_ids: (place.tags || []).map((t) => t.id),
-      activities: place.activities || [],
-    });
-    // Sa desktop, kita na agad ang form (sticky). Sa mobile lang mag-scroll pataas.
-    if (window.innerWidth < 1024) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  // The list from /places only has the cover photo, so load the full place
+  // (with all its photos) before opening the form. Otherwise saving would drop the extra photos.
+  const fillForm = async (place) => {
+    setError('');
+    setMessage('');
+    try {
+      const res = await API.get(`/places/${place.id}`);
+      const full = res.data;
+
+      setEditingId(full.id);
+      setForm({
+        name: full.name || '',
+        address: full.address || '',
+        description: full.description || '',
+        latitude: full.latitude || '',
+        longitude: full.longitude || '',
+        images: full.images?.length ? full.images : full.image ? [full.image] : [],
+        tag_ids: (full.tags || []).map((t) => t.id),
+        activities: full.activities || [],
+      });
+      // Sa desktop, kita na agad ang form (sticky). Sa mobile lang mag-scroll pataas.
+      if (window.innerWidth < 1024) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch (err) {
+      setError('Could not load this place and its photos. Please try again.');
     }
   };
 
@@ -211,35 +226,80 @@ function AdminPlaces() {
     });
   };
 
-  const handleImage = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+  // Upload the chosen photos one by one (so file names never clash)
+  const handleImages = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
 
-    if (file.size > 3 * 1024 * 1024) {
-      setError('Image must be 3 MB or smaller.');
-      e.target.value = '';
+    setError('');
+    setMessage('');
+
+    const room = MAX_IMAGES - form.images.length;
+    if (room <= 0) {
+      setError(`You can add up to ${MAX_IMAGES} photos.`);
       return;
     }
 
-    setError('');
-    setUploading(true);
-    try {
-      const data = new FormData();
-      data.append('image', file);
-      const res = await API.post('/upload', data, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setForm((prev) => ({ ...prev, image: res.data.filename }));
-    } catch (err) {
-      setError(err.response?.data?.message || 'Could not upload the image.');
-    } finally {
-      setUploading(false);
-      e.target.value = '';
+    const problems = [];
+    const valid = [];
+    for (const file of files) {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        problems.push(`${file.name}: only JPG, PNG, or WEBP.`);
+      } else if (file.size > MAX_SIZE) {
+        problems.push(`${file.name}: must be 3 MB or smaller.`);
+      } else {
+        valid.push(file);
+      }
     }
+
+    const toUpload = valid.slice(0, room);
+    if (valid.length > room) {
+      problems.push(`Only ${room} more photo${room === 1 ? '' : 's'} could be added (max ${MAX_IMAGES}).`);
+    }
+
+    if (toUpload.length === 0) {
+      setError(problems.join(' '));
+      return;
+    }
+
+    setUploading(true);
+    const uploaded = [];
+    for (const file of toUpload) {
+      try {
+        const data = new FormData();
+        data.append('image', file);
+        const res = await API.post('/upload', data, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        uploaded.push(res.data.filename);
+      } catch (err) {
+        problems.push(`${file.name}: ${err.response?.data?.message || 'could not be uploaded.'}`);
+      }
+    }
+
+    if (uploaded.length > 0) {
+      setForm((prev) => ({ ...prev, images: [...prev.images, ...uploaded].slice(0, MAX_IMAGES) }));
+    }
+    setError(problems.join(' '));
+    setUploading(false);
+  };
+
+  const removeImage = (index) => {
+    setForm((prev) => ({ ...prev, images: prev.images.filter((_, i) => i !== index) }));
+  };
+
+  // Move a photo to the front: it becomes the cover photo
+  const makeCover = (index) => {
+    setForm((prev) => ({
+      ...prev,
+      images: [prev.images[index], ...prev.images.filter((_, i) => i !== index)],
+    }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (uploading) return;
     setError('');
     setMessage('');
     try {
@@ -334,33 +394,67 @@ function AdminPlaces() {
             </div>
 
             <div className="mt-5">
-              <p className="mb-2 text-sm font-semibold">Photo</p>
-              {form.image ? (
-                <div className="relative overflow-hidden rounded-3xl ring-1 ring-sand">
-                  <img src={`/places/${form.image}`} alt="Place" className="h-40 w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => setForm({ ...form, image: '' })}
-                    aria-label="Remove photo"
-                    className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 shadow hover:bg-white"
+              <div className="mb-2 flex items-baseline justify-between gap-2">
+                <p className="text-sm font-semibold">Photos</p>
+                <p className="text-xs text-latte">
+                  {form.images.length} / {MAX_IMAGES}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2">
+                {form.images.map((filename, index) => (
+                  <div
+                    key={filename}
+                    className="group relative aspect-square overflow-hidden rounded-2xl ring-1 ring-sand"
                   >
-                    <X size={16} />
-                  </button>
-                </div>
-              ) : (
-                <label className="flex h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-3xl border-2 border-dashed border-sand bg-white/60 text-latte transition hover:border-moss hover:text-moss">
-                  <ImagePlus size={24} />
-                  <span className="text-sm">{uploading ? 'Uploading...' : 'Click to add a photo'}</span>
-                  <span className="text-xs">JPG, PNG, or WEBP, max 3 MB</span>
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleImage}
-                    disabled={uploading}
-                    className="hidden"
-                  />
-                </label>
-              )}
+                    <img src={`/places/${filename}`} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
+
+                    {index === 0 && (
+                      <span className="absolute left-1.5 top-1.5 rounded-full bg-moss px-2 py-0.5 text-[10px] font-semibold text-white shadow">
+                        Cover
+                      </span>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      aria-label={`Remove photo ${index + 1}`}
+                      className="absolute right-1.5 top-1.5 rounded-full bg-white/90 p-1 shadow transition hover:bg-white"
+                    >
+                      <X size={14} />
+                    </button>
+
+                    {index !== 0 && (
+                      <button
+                        type="button"
+                        onClick={() => makeCover(index)}
+                        className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-center gap-1 rounded-full bg-white/90 py-1 text-[11px] font-medium text-moss-dark shadow transition hover:bg-white"
+                      >
+                        <Star size={11} /> Make cover
+                      </button>
+                    )}
+                  </div>
+                ))}
+
+                {form.images.length < MAX_IMAGES && (
+                  <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-sand bg-white/60 text-center text-latte transition hover:border-moss hover:text-moss">
+                    <ImagePlus size={22} />
+                    <span className="px-1 text-xs">{uploading ? 'Uploading...' : 'Add photos'}</span>
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      multiple
+                      onChange={handleImages}
+                      disabled={uploading}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <p className="mt-2 text-xs text-latte">
+                The first photo is the cover. JPG, PNG, or WEBP, max 3 MB each, up to {MAX_IMAGES} photos.
+              </p>
             </div>
 
             <div className="mt-5">
@@ -386,7 +480,10 @@ function AdminPlaces() {
             </div>
 
             <div className="mt-7 flex gap-3">
-              <button className="rounded-full bg-moss px-6 py-3 text-sm font-semibold text-white transition hover:bg-moss-dark">
+              <button
+                disabled={uploading}
+                className="rounded-full bg-moss px-6 py-3 text-sm font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:opacity-60"
+              >
                 {editingId ? 'Save changes' : 'Add place'}
               </button>
               {editingId && (
