@@ -8,14 +8,14 @@ import Avatar from './Avatar';
 
 const linkClass = ({ isActive }) =>
   `rounded-full px-4 py-1.5 text-sm font-medium transition ${isActive
-    ? 'bg-moss text-white'
-    : 'text-latte hover:bg-sand hover:text-espresso'
+    ? 'bg-moss text-white shadow-sm'
+    : 'text-espresso/70 hover:bg-white/80 hover:text-espresso'
   }`;
 
 const mobileLinkClass = ({ isActive }) =>
   `block rounded-2xl px-4 py-3 text-base font-medium transition ${isActive
     ? 'bg-moss text-white'
-    : 'text-espresso hover:bg-sand'
+    : 'text-espresso hover:bg-white/80'
   }`;
 
 const menuItem =
@@ -78,7 +78,7 @@ function Navbar() {
   const profileLink = user ? `/users/${user.id}` : '/login';
 
   return (
-    <nav className="sticky top-0 z-20 border-b border-sand bg-cream/90 backdrop-blur">
+    <nav className="sticky top-0 z-20 border-b border-latte/45 bg-[#e3d5c0] shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_4px_14px_-4px_rgba(60,40,20,0.2)]">
       <div className="flex w-full items-center justify-between px-6 py-3 lg:px-10">
         <Link to={isAdmin ? '/admin' : '/'} className="flex items-center gap-2.5">
           <Logo size={36} />
@@ -118,7 +118,7 @@ function Navbar() {
 
         <div className="flex items-center gap-3">
           {user && me && (
-            <span className="hidden rounded-full bg-sand px-3 py-1 text-xs font-semibold text-moss-dark sm:inline">
+            <span className="hidden rounded-full bg-white/70 px-3 py-1 text-xs font-semibold text-moss-dark ring-1 ring-latte/40 sm:inline">
               {me.points} pts{me.badge ? ` · ${me.badge}` : ''}
             </span>
           )}
@@ -174,12 +174,15 @@ function Navbar() {
               </div>
             ) : (
               <>
-                <Link to="/login" className="text-sm font-medium text-latte hover:text-espresso">
+                <Link
+                  to="/login"
+                  className="rounded-full px-4 py-1.5 text-sm font-medium text-espresso/70 transition hover:bg-white/80 hover:text-espresso"
+                >
                   Login
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-full bg-moss px-4 py-1.5 text-sm font-medium text-white transition hover:bg-moss-dark"
+                  className="rounded-full bg-moss px-4 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-moss-dark"
                 >
                   Register
                 </Link>
@@ -192,7 +195,7 @@ function Navbar() {
             onClick={() => setOpen(!open)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
-            className="flex h-10 w-10 items-center justify-center rounded-full text-moss-dark ring-1 ring-sand hover:bg-sand md:hidden"
+            className="flex h-10 w-10 items-center justify-center rounded-full bg-white/60 text-moss-dark ring-1 ring-latte/40 transition hover:bg-white md:hidden"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
@@ -201,7 +204,7 @@ function Navbar() {
 
       {/* Mobile menu */}
       {open && (
-        <div className="border-t border-sand bg-cream/95 px-6 pb-5 pt-3 md:hidden">
+        <div className="border-t border-latte/30 px-6 pb-5 pt-3 md:hidden">
           <div className="space-y-1">
             {isAdmin ? (
               <>
@@ -221,7 +224,7 @@ function Navbar() {
                   <>
                     <NavLink to="/suggest" className={mobileLinkClass}>Suggest a place</NavLink>
                     <NavLink to="/my-submissions" className={mobileLinkClass}>My submissions</NavLink>
-                    <div className="my-2 border-t border-sand" />
+                    <div className="my-2 border-t border-latte/30" />
                     <NavLink to={profileLink} className={mobileLinkClass}>My profile</NavLink>
                     <NavLink to="/saved" className={mobileLinkClass}>Saved cafés</NavLink>
                     <NavLink to="/my-reviews" className={mobileLinkClass}>My reviews</NavLink>
@@ -231,7 +234,7 @@ function Navbar() {
             )}
           </div>
 
-          <div className="mt-4 border-t border-sand pt-4">
+          <div className="mt-4 border-t border-latte/30 pt-4">
             {user ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
@@ -256,7 +259,7 @@ function Navbar() {
               <div className="flex gap-3">
                 <Link
                   to="/login"
-                  className="flex-1 rounded-full px-5 py-2.5 text-center text-sm font-medium text-moss ring-1 ring-moss/40 hover:bg-sand"
+                  className="flex-1 rounded-full px-5 py-2.5 text-center text-sm font-medium text-moss ring-1 ring-moss/40 hover:bg-white/80"
                 >
                   Login
                 </Link>

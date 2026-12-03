@@ -87,7 +87,7 @@ function NotificationBell() {
         onClick={toggle}
         aria-label="Notifications"
         aria-expanded={open}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full text-moss-dark ring-1 ring-sand transition hover:bg-sand"
+        className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/60 text-moss-dark ring-1 ring-latte/40 transition hover:bg-white"
       >
         <Bell size={19} />
         {unread > 0 && (
