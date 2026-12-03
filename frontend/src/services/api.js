@@ -1,22 +1,25 @@
+
 import axios from 'axios';
 
 const API = axios.create({
-  baseURL: 'http://localhost:5000/api',
+  baseURL: `${import.meta.env.VITE_API_URL}/api`,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
-// Attach the saved token to every request, if there is one
+// Attach the saved token to every request
 API.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
-// If the token is expired or invalid, log out and go back to the login page
+// Handle expired or invalid tokens
 API.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -24,9 +27,9 @@ API.interceptors.response.use(
     const url = error.config?.url || '';
     const hadToken = Boolean(localStorage.getItem('token'));
 
-    // Wrong password on the login/register form also returns 401,
-    // so skip those requests. Only react if we were actually logged in.
-    const isAuthForm = url.includes('/auth/login') || url.includes('/auth/register');
+    const isAuthForm =
+      url.includes('/auth/login') ||
+      url.includes('/auth/register');
 
     if (status === 401 && hadToken && !isAuthForm) {
       localStorage.removeItem('token');
