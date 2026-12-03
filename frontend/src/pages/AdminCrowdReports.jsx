@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Search, Trash2, Users, MapPin, Clock } from 'lucide-react';
+import { Search, Trash2, Users, MapPin, Clock, Download } from 'lucide-react'; // NEW: Download
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
+import { exportCsv, formatDateTime } from '../utils/exportCSV'; // NEW
 
 const LEVELS = ['Empty', 'Okay', 'Busy', 'Packed'];
 
@@ -100,6 +101,20 @@ function AdminCrowdReports() {
     setLevelFilter('');
   };
 
+  // NEW: ine-export ang kung ano ang nasa screen (kasama ang filters)
+  const handleExport = () => {
+    exportCsv(
+      'crowd-reports',
+      [
+        { header: 'Place', value: (r) => r.place_name },
+        { header: 'Level', value: (r) => r.level },
+        { header: 'Reported by', value: (r) => r.username },
+        { header: 'Reported at', value: (r) => formatDateTime(r.created_at) },
+      ],
+      filtered
+    );
+  };
+
   const hasFilters = search || placeFilter || levelFilter;
 
   return (
@@ -116,8 +131,8 @@ function AdminCrowdReports() {
 
         {/* One big card: filters + report cards */}
         <section className="overflow-hidden rounded-[2rem] bg-white/90 shadow-md ring-1 ring-sand backdrop-blur">
-          {/* Toolbar */}
-          <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1.4fr_1fr_1fr_auto]">
+          {/* Toolbar (NEW: dagdag na column para sa Export) */}
+          <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1.4fr_1fr_1fr_auto_auto]">
             <div className="relative">
               <Search
                 size={16}
@@ -152,6 +167,16 @@ function AdminCrowdReports() {
               className="rounded-full px-5 py-3 text-sm text-latte ring-1 ring-sand transition hover:bg-sand disabled:cursor-not-allowed disabled:opacity-40"
             >
               Clear
+            </button>
+
+            {/* NEW: Export button */}
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={filtered.length === 0}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-moss px-5 py-3 text-sm font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Download size={16} /> Export CSV
             </button>
           </div>
 

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Search, Award, Ban, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Search, Award, Ban, RotateCcw, ShieldCheck, Download } from 'lucide-react'; // NEW: Download
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 import Avatar from '../components/Avatar';
+import { exportCsv, formatDateTime } from '../utils/exportCSV'; // NEW
 
 const input =
   'w-full rounded-full bg-white px-5 py-3 text-sm ring-1 ring-sand outline-none placeholder:text-latte/70 focus:ring-moss';
@@ -73,6 +74,28 @@ function AdminUsers() {
     }
   };
 
+  // NEW: ine-export ang nasa screen (kasama ang search at filter), walang admin account
+  const exportRows = shown.filter((u) => u.role !== 'admin');
+
+  const handleExport = () => {
+    exportCsv(
+      'users',
+      [
+        { header: 'Username', value: (u) => u.username },
+        { header: 'Email', value: (u) => u.email },
+        { header: 'Status', value: (u) => (u.is_suspended ? 'Suspended' : 'Active') },
+        { header: 'Points', value: (u) => u.points },
+        { header: 'Badge', value: (u) => u.badge || '' },
+        { header: 'Reviews', value: (u) => u.reviews },
+        { header: 'Ratings', value: (u) => u.ratings },
+        { header: 'Crowd reports', value: (u) => u.crowd_reports },
+        { header: 'Cafés suggested', value: (u) => u.cafes_suggested },
+        { header: 'Joined', value: (u) => formatDateTime(u.created_at) },
+      ],
+      exportRows
+    );
+  };
+
   const suspendedCount = users.filter((u) => u.is_suspended).length;
 
   return (
@@ -90,8 +113,8 @@ function AdminUsers() {
 
         {/* One big card: search + filters + user cards */}
         <section className="overflow-hidden rounded-[2rem] bg-white/90 shadow-md ring-1 ring-sand backdrop-blur">
-          {/* Toolbar */}
-          <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1fr_auto]">
+          {/* Toolbar (NEW: dagdag na column para sa Export) */}
+          <div className="grid gap-3 p-4 sm:p-6 md:grid-cols-[1fr_auto_auto]">
             <div className="relative">
               <Search
                 size={16}
@@ -111,6 +134,16 @@ function AdminUsers() {
                 </button>
               ))}
             </div>
+
+            {/* NEW: Export button */}
+            <button
+              type="button"
+              onClick={handleExport}
+              disabled={exportRows.length === 0}
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-moss px-5 py-2 text-sm font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Download size={16} /> Export CSV
+            </button>
           </div>
 
           <div className="border-t border-sand" />

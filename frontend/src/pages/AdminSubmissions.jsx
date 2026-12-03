@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import { Check, X, User, Images } from 'lucide-react';
+import { Check, X, User, Images, Download } from 'lucide-react'; // NEW: Download
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 import PhotoViewer from '../components/PhotoViewer';
+import { exportCsv, formatDateTime } from '../utils/exportCSV'; // NEW
 
 const BADGE = {
   pending: 'bg-amber-100 text-amber-800 ring-amber-200',
@@ -93,6 +94,28 @@ function AdminSubmissions() {
   const shown = filter === 'all' ? items : items.filter((s) => s.status === filter);
   const pendingCount = items.filter((s) => s.status === 'pending').length;
 
+  // NEW: ine-export ang nasa screen (kung anong status filter ang napili)
+  const handleExport = () => {
+    exportCsv(
+      `submissions-${filter}`,
+      [
+        { header: 'Café', value: (s) => s.name },
+        { header: 'Address', value: (s) => s.address || '' },
+        { header: 'Description', value: (s) => s.description || '' },
+        {
+          header: 'Activities',
+          value: (s) => (s.activities ? s.activities.split(',').join(', ') : ''),
+        },
+        { header: 'Practical details', value: (s) => tagNames(s.tag_ids).join(', ') },
+        { header: 'Status', value: (s) => s.status },
+        { header: 'Reject reason', value: (s) => (s.status === 'rejected' ? s.reject_reason || '' : '') },
+        { header: 'Suggested by', value: (s) => s.username },
+        { header: 'Date', value: (s) => formatDateTime(s.created_at) },
+      ],
+      shown
+    );
+  };
+
   return (
     <div className="min-h-screen w-full">
       <Backdrop />
@@ -104,12 +127,24 @@ function AdminSubmissions() {
           Review cafés suggested by users. {pendingCount} waiting for review.
         </p>
 
-        <div className="mb-5 flex flex-wrap gap-2">
-          {FILTERS.map((f) => (
-            <button key={f} onClick={() => setFilter(f)} className={pill(filter === f)}>
-              {f}
-            </button>
-          ))}
+        {/* Filters + NEW: Export button */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((f) => (
+              <button key={f} onClick={() => setFilter(f)} className={pill(filter === f)}>
+                {f}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={shown.length === 0}
+            className="inline-flex items-center gap-2 rounded-full bg-moss px-5 py-2 text-sm font-semibold text-white transition hover:bg-moss-dark disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Download size={16} /> Export CSV
+          </button>
         </div>
 
         {message && (
