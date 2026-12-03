@@ -15,8 +15,6 @@ const emptyForm = {
   name: '',
   address: '',
   description: '',
-  latitude: '',
-  longitude: '',
   images: [], // filenames; the first one is the cover photo
   tag_ids: [],
   activities: [],
@@ -174,8 +172,6 @@ function AdminPlaces() {
         name: full.name || '',
         address: full.address || '',
         description: full.description || '',
-        latitude: full.latitude || '',
-        longitude: full.longitude || '',
         images: full.images?.length ? full.images : full.image ? [full.image] : [],
         tag_ids: (full.tags || []).map((t) => t.id),
         activities: full.activities || [],
@@ -387,10 +383,6 @@ function AdminPlaces() {
                 rows={3}
                 className="w-full rounded-3xl bg-white px-5 py-3 text-sm ring-1 ring-sand outline-none placeholder:text-latte/70 focus:ring-moss"
               />
-              <div className="grid grid-cols-2 gap-3">
-                <input name="latitude" placeholder="Latitude" value={form.latitude} onChange={handleChange} className={input} />
-                <input name="longitude" placeholder="Longitude" value={form.longitude} onChange={handleChange} className={input} />
-              </div>
             </div>
 
             <div className="mt-5">

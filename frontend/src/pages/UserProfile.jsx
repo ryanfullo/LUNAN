@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   Award,
@@ -33,6 +33,8 @@ const STATS = [
 
 function UserProfile() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
   const viewer = JSON.parse(localStorage.getItem('user'));
   const isAdmin = viewer?.role === 'admin';
   const isMe = Boolean(viewer) && !isAdmin && String(viewer.id) === String(id);
@@ -58,6 +60,12 @@ function UserProfile() {
   const joined = profile
     ? new Date(profile.joined).toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })
     : '';
+
+  // Bumalik sa pinanggalingan; kung wala (bagong tab), gamitin ang fallback
+  const goBack = () => {
+    if (location.key !== 'default') navigate(-1);
+    else navigate(isAdmin ? '/admin/users' : '/places');
+  };
 
   // Step 1: the user picks a file -> open the cropper
   const handlePhoto = (e) => {
@@ -115,12 +123,13 @@ function UserProfile() {
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-6 pb-16 pt-6">
-        <Link
-          to={isAdmin ? '/admin/users' : '/places'}
+        <button
+          type="button"
+          onClick={goBack}
           className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-1.5 text-sm font-medium text-latte ring-1 ring-sand hover:text-espresso"
         >
-          <ArrowLeft size={16} /> {isAdmin ? 'Back to users' : 'Back to cafés'}
-        </Link>
+          <ArrowLeft size={16} /> Back
+        </button>
 
         {error && <p className="rounded-3xl bg-white/70 p-8 text-center text-latte ring-1 ring-sand">{error}</p>}
         {!profile && !error && <p className="text-latte">Loading...</p>}

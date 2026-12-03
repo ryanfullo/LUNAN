@@ -173,7 +173,7 @@ exports.getPlace = async (req, res) => {
 // Add a place (admin)
 exports.createPlace = async (req, res) => {
   try {
-    const { name, address, description, latitude, longitude, tag_ids, activities } = req.body;
+    const { name, address, description, tag_ids, activities } = req.body;
 
     if (!name) {
       return res.status(400).json({ message: 'Place name is required.' });
@@ -185,9 +185,9 @@ exports.createPlace = async (req, res) => {
     }
 
     const [result] = await db.query(
-      `INSERT INTO places (name, address, description, latitude, longitude, image)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [name, address || null, description || null, latitude || null, longitude || null, gallery[0] || null]
+      `INSERT INTO places (name, address, description, image)
+       VALUES (?, ?, ?, ?)`,
+      [name, address || null, description || null, gallery[0] || null]
     );
 
     await saveDetails(result.insertId, tag_ids, activities);
@@ -203,7 +203,7 @@ exports.createPlace = async (req, res) => {
 // Edit a place (admin)
 exports.updatePlace = async (req, res) => {
   try {
-    const { name, address, description, latitude, longitude, tag_ids, activities } = req.body;
+    const { name, address, description, tag_ids, activities } = req.body;
 
     if (!name) {
       return res.status(400).json({ message: 'Place name is required.' });
@@ -216,9 +216,9 @@ exports.updatePlace = async (req, res) => {
 
     const [result] = await db.query(
       `UPDATE places
-       SET name = ?, address = ?, description = ?, latitude = ?, longitude = ?, image = ?
+       SET name = ?, address = ?, description = ?, image = ?
        WHERE id = ?`,
-      [name, address || null, description || null, latitude || null, longitude || null, gallery[0] || null, req.params.id]
+      [name, address || null, description || null, gallery[0] || null, req.params.id]
     );
 
     if (result.affectedRows === 0) {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { MapPin, Coffee, ArrowRight, Compass } from 'lucide-react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { MapPin, Coffee, ArrowRight, ArrowLeft, Compass } from 'lucide-react';
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
@@ -8,6 +8,8 @@ import SaveButton from '../components/SaveButton';
 
 function SavedCafes() {
   const user = JSON.parse(localStorage.getItem('user'));
+  const navigate = useNavigate();
+  const location = useLocation();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -21,6 +23,15 @@ function SavedCafes() {
 
   if (!user) return <Navigate to="/login" />;
 
+  // Kung mmali ang route ng My profile mo, palitan dito
+  const PROFILE_FALLBACK = `/users/${user.id}`;
+
+  // Bumalik sa pinanggalingan; kung wala (bagong tab), pumunta sa profile
+  const goBack = () => {
+    if (location.key !== 'default') navigate(-1);
+    else navigate(PROFILE_FALLBACK);
+  };
+
   // Un-saving from this page removes the card right away
   const removeFromList = (placeId) => setItems((list) => list.filter((p) => p.id !== placeId));
 
@@ -30,6 +41,16 @@ function SavedCafes() {
       <Navbar />
 
       <main className="mx-auto max-w-5xl px-5 py-10 sm:px-6 lg:py-14">
+
+        {/* Back button */}
+        <button
+          type="button"
+          onClick={goBack}
+          className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/80 px-4 py-2 text-sm font-medium text-latte shadow-sm ring-1 ring-sand backdrop-blur transition hover:bg-white hover:text-espresso"
+        >
+          <ArrowLeft size={16} />
+          Back
+        </button>
 
         {/* Page Heading */}
         <div className="mb-8 flex items-end justify-between gap-4">
