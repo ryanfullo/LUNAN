@@ -1,9 +1,9 @@
+
 const db = require('../config/db');
 
 const MAX_IMAGES = 6;
 const SAFE_FILENAME = /^[A-Za-z0-9._-]+$/;
 
-// Attach tags and activities to a list of places
 const attachDetails = async (places) => {
   if (places.length === 0) return places;
 
@@ -29,7 +29,6 @@ const attachDetails = async (places) => {
   }));
 };
 
-// Save tags and activities for one place (replaces the old ones)
 const saveDetails = async (placeId, tagIds, activities) => {
   await db.query('DELETE FROM place_tags WHERE place_id = ?', [placeId]);
   await db.query('DELETE FROM place_activities WHERE place_id = ?', [placeId]);
@@ -45,10 +44,6 @@ const saveDetails = async (placeId, tagIds, activities) => {
   }
 };
 
-// Read the image list from the request body.
-// New forms send `images: ['a.jpg', 'b.jpg']` (the first one is the cover photo).
-// Older forms send a single `image`, so we treat that as a list of one.
-// Returns { error } or { gallery }.
 const readGallery = (body) => {
   const raw = Array.isArray(body.images) ? body.images : body.image ? [body.image] : [];
 
@@ -58,7 +53,6 @@ const readGallery = (body) => {
 
   const gallery = [];
   for (const name of raw) {
-    // Only plain filenames (no folders), no duplicates
     if (typeof name !== 'string' || !SAFE_FILENAME.test(name)) {
       return { error: 'Invalid image filename.' };
     }
@@ -68,23 +62,74 @@ const readGallery = (body) => {
   return { gallery };
 };
 
-// Save the images of one place (replaces the old list) and keep places.image as the cover photo.
-// places.image stays so Explore, Hidden gems, Saved cafés, etc. keep working unchanged.
-const saveImages = async (placeId, gallery) => {
-  await db.query('DELETE FROM place_images WHERE place_id = ?', [placeId]);
 
-  if (gallery.length > 0) {
-    const values = gallery.map((filename, index) => [placeId, filename, index]);
-    await db.query('INSERT INTO place_images (place_id, filename, sort_order) VALUES ?', [values]);
+const saveImages = async (placeId, gallery) => {
+  // Keep a copy of the current gallery before making changes.
+  const [oldImages] = await db.query(
+    `SELECT filename, image_data, mime_type
+     FROM place_images
+     WHERE place_id = ?`,
+    [placeId]
+  );
+
+  const oldMap = new Map(oldImages.map((img) => [img.filename, img]));
+  const resolvedImages = [];
+  const newUploads = [];
+
+  // Resolve every image first, without deleting anything.
+  for (const filename of gallery) {
+    const existing = oldMap.get(filename);
+
+    if (existing) {
+      resolvedImages.push(existing);
+      continue;
+    }
+
+    const [uploads] = await db.query(
+      `SELECT filename, image_data, mime_type
+       FROM uploaded_images
+       WHERE filename = ?`,
+      [filename]
+    );
+
+    if (uploads.length === 0) {
+      throw new Error(`Uploaded image not found: ${filename}`);
+    }
+
+    resolvedImages.push(uploads[0]);
+    newUploads.push(filename);
   }
 
-  await db.query('UPDATE places SET image = ? WHERE id = ?', [gallery[0] || null, placeId]);
+  // Replace the gallery only after all images have been found.
+  await db.query('DELETE FROM place_images WHERE place_id = ?', [placeId]);
+
+  for (let index = 0; index < resolvedImages.length; index++) {
+    const img = resolvedImages[index];
+
+    await db.query(
+      `INSERT INTO place_images
+       (place_id, filename, sort_order, image_data, mime_type)
+       VALUES (?, ?, ?, ?, ?)`,
+      [placeId, img.filename, index, img.image_data, img.mime_type]
+    );
+  }
+
+  // Remove temporary records only for newly saved uploads.
+  for (const filename of newUploads) {
+    await db.query(
+      'DELETE FROM uploaded_images WHERE filename = ?',
+      [filename]
+    );
+  }
+
+  await db.query(
+    'UPDATE places SET image = ? WHERE id = ?',
+    [gallery[0] || null, placeId]
+  );
 };
 
-// Get all places, with optional filters (public)
-// Each place also says where it came from:
-//   source = 'user'  -> approved from a user submission (place_submissions.place_id)
-//   source = 'admin' -> created directly by an admin
+
+// Get all places
 exports.getPlaces = async (req, res) => {
   try {
     const { search, activity, tags } = req.query;
@@ -140,7 +185,7 @@ exports.getPlaces = async (req, res) => {
   }
 };
 
-// Get one place (public), including all its images (cover first)
+// Get one place with its gallery
 exports.getPlace = async (req, res) => {
   try {
     const [rows] = await db.query(
@@ -152,15 +197,18 @@ exports.getPlace = async (req, res) => {
        WHERE p.id = ?`,
       [req.params.id]
     );
+
     if (rows.length === 0) {
       return res.status(404).json({ message: 'Place not found.' });
     }
+
     const [place] = await attachDetails(rows);
 
     const [imageRows] = await db.query(
       'SELECT filename FROM place_images WHERE place_id = ? ORDER BY sort_order, id',
       [req.params.id]
     );
+
     place.images = imageRows.map((r) => r.filename);
 
     res.json(place);
@@ -170,7 +218,7 @@ exports.getPlace = async (req, res) => {
   }
 };
 
-// Add a place (admin)
+// Add a place
 exports.createPlace = async (req, res) => {
   try {
     const { name, address, description, tag_ids, activities } = req.body;
@@ -182,6 +230,20 @@ exports.createPlace = async (req, res) => {
     const { gallery, error } = readGallery(req.body);
     if (error) {
       return res.status(400).json({ message: error });
+    }
+
+    // Verify all uploaded images exist before creating the place.
+    if (gallery.length > 0) {
+      const [images] = await db.query(
+        'SELECT filename FROM uploaded_images WHERE filename IN (?)',
+        [gallery]
+      );
+
+      if (images.length !== gallery.length) {
+        return res.status(400).json({
+          message: 'One or more uploaded images could not be found. Please upload them again.',
+        });
+      }
     }
 
     const [result] = await db.query(
@@ -200,7 +262,8 @@ exports.createPlace = async (req, res) => {
   }
 };
 
-// Edit a place (admin)
+// Edit a place
+
 exports.updatePlace = async (req, res) => {
   try {
     const { name, address, description, tag_ids, activities } = req.body;
@@ -210,20 +273,54 @@ exports.updatePlace = async (req, res) => {
     }
 
     const { gallery, error } = readGallery(req.body);
+
     if (error) {
       return res.status(400).json({ message: error });
     }
 
-    const [result] = await db.query(
-      `UPDATE places
-       SET name = ?, address = ?, description = ?, image = ?
-       WHERE id = ?`,
-      [name, address || null, description || null, gallery[0] || null, req.params.id]
+    // Check that the place exists.
+    const [places] = await db.query(
+      'SELECT id FROM places WHERE id = ?',
+      [req.params.id]
     );
 
-    if (result.affectedRows === 0) {
+    if (places.length === 0) {
       return res.status(404).json({ message: 'Place not found.' });
     }
+
+    // Existing photos are allowed; new photos must be uploaded first.
+    const [existingImages] = await db.query(
+      'SELECT filename FROM place_images WHERE place_id = ?',
+      [req.params.id]
+    );
+
+    const existingNames = new Set(
+      existingImages.map((img) => img.filename)
+    );
+
+    const newNames = gallery.filter(
+      (filename) => !existingNames.has(filename)
+    );
+
+    if (newNames.length > 0) {
+      const [uploads] = await db.query(
+        'SELECT filename FROM uploaded_images WHERE filename IN (?)',
+        [newNames]
+      );
+
+      if (uploads.length !== newNames.length) {
+        return res.status(400).json({
+          message: 'One or more uploaded images could not be found. Please upload them again.',
+        });
+      }
+    }
+
+    await db.query(
+      `UPDATE places
+       SET name = ?, address = ?, description = ?
+       WHERE id = ?`,
+      [name, address || null, description || null, req.params.id]
+    );
 
     await saveDetails(req.params.id, tag_ids, activities);
     await saveImages(req.params.id, gallery);
@@ -235,7 +332,8 @@ exports.updatePlace = async (req, res) => {
   }
 };
 
-// Delete a place (admin)
+
+// Delete a place
 exports.deletePlace = async (req, res) => {
   try {
     const [result] = await db.query('DELETE FROM places WHERE id = ?', [req.params.id]);
@@ -251,7 +349,7 @@ exports.deletePlace = async (req, res) => {
   }
 };
 
-// Get tags (public)
+// Get tags
 exports.getTags = async (req, res) => {
   try {
     const [rows] = await db.query('SELECT * FROM tags ORDER BY name');
@@ -262,7 +360,7 @@ exports.getTags = async (req, res) => {
   }
 };
 
-// Hidden gems: high environment ratings, few reviews (public)
+// Hidden gems
 exports.getHiddenGems = async (req, res) => {
   try {
     const [rows] = await db.query(
@@ -277,6 +375,7 @@ exports.getHiddenGems = async (req, res) => {
        ORDER BY avg_rating DESC
        LIMIT 6`
     );
+
     res.json(await attachDetails(rows));
   } catch (err) {
     console.error(err);
@@ -284,8 +383,7 @@ exports.getHiddenGems = async (req, res) => {
   }
 };
 
-// Vibe match quiz: rank places by match percentage (public)
-// Body: { activity: 'study', noise: 1-5 (1 = very quiet), tag_ids: [1, 2] }
+// Vibe match quiz
 exports.vibeMatch = async (req, res) => {
   try {
     const { activity, noise, tag_ids } = req.body;

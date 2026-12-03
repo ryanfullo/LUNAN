@@ -26,6 +26,7 @@ import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 import Avatar from '../components/Avatar';
 import SaveButton from '../components/SaveButton';
+import getImageUrl from '../utils/imageUrl';
 
 const FACTORS = [
   { key: 'noise', label: 'Noise level' },
@@ -277,7 +278,7 @@ function PlaceDetail() {
                 className="absolute inset-0 h-full w-full cursor-zoom-in"
               >
                 <img
-                  src={`/places/${images[0]}`}
+                  src={getImageUrl(images[0])}
                   alt={place.name}
                   className="h-full w-full object-cover"
                 />
@@ -665,7 +666,7 @@ function PlaceDetail() {
             onTouchEnd={handleTouchEnd}
           >
             <img
-              src={`/places/${images[lightbox]}`}
+              src={getImageUrl(images[lightbox])}
               alt={`${place.name} photo ${lightbox + 1}`}
               onClick={(e) => e.stopPropagation()}
               className="h-full w-full object-contain"
@@ -714,7 +715,7 @@ function PlaceDetail() {
                     index === lightbox ? 'ring-2 ring-white' : 'opacity-60 hover:opacity-100'
                   }`}
                 >
-                  <img src={`/places/${filename}`} alt="" className="h-full w-full object-cover" />
+                  <img src={getImageUrl(filename)} alt="" className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import getImageUrl from '../utils/imageUrl';
 
 // images: list of filenames in /public/places
 function PhotoViewer({ images = [], startIndex = 0, title = '', onClose }) {
@@ -91,7 +92,7 @@ function PhotoViewer({ images = [], startIndex = 0, title = '', onClose }) {
         )}
 
         <img
-          src={`/places/${images[index]}`}
+          src={getImageUrl(images[index])}
           alt={title ? `${title}, photo ${index + 1}` : `Photo ${index + 1}`}
           onClick={(e) => e.stopPropagation()}
           className="max-h-full max-w-full select-none rounded-xl object-contain"
@@ -129,7 +130,7 @@ function PhotoViewer({ images = [], startIndex = 0, title = '', onClose }) {
                 i === index ? 'ring-white' : 'opacity-60 ring-transparent hover:opacity-100'
               }`}
             >
-              <img src={`/places/${file}`} alt="" className="h-full w-full object-cover" />
+              <img src={getImageUrl(file)} alt="" className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

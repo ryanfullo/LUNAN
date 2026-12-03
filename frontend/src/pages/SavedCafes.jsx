@@ -5,6 +5,7 @@ import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 import SaveButton from '../components/SaveButton';
+import getImageUrl from '../utils/imageUrl';
 
 function SavedCafes() {
   const user = JSON.parse(localStorage.getItem('user'));
@@ -142,7 +143,7 @@ function SavedCafes() {
                     <div className="relative flex h-40 items-center justify-center overflow-hidden bg-gradient-to-br from-amber-200 via-orange-200 to-amber-300">
                       {p.image ? (
                         <img
-                          src={`/places/${p.image}`}
+                          src={getImageUrl(p.image)}
                           alt={p.name}
                           className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                         />

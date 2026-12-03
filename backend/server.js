@@ -10,6 +10,7 @@ const checkinRoutes = require('./routes/checkinRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const submissionRoutes = require('./routes/submissionRoutes');
 const uploadRoutes = require('./routes/uploadRoutes');
+const imageRoutes = require('./routes/imageRoutes');
 const userRoutes = require('./routes/userRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const savedRoutes = require('./routes/savedRoutes');
@@ -27,6 +28,7 @@ app.use('/api', savedRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/upload', uploadRoutes);
+app.use('/api/images', imageRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/notifications', notificationRoutes);
 

@@ -4,6 +4,7 @@ import { Coffee, Compass, ArrowLeft } from 'lucide-react';
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
+import getImageUrl from '../utils/imageUrl';
 
 function MyReviews() {
   const user = JSON.parse(localStorage.getItem('user'));
@@ -185,7 +186,7 @@ function MyReviews() {
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-moss/10 text-moss">
                     {r.place_image ? (
                       <img
-                        src={`/places/${r.place_image}`}
+                        src={getImageUrl(r.place_image)}
                         alt={r.place_name}
                         className="h-full w-full object-cover"
                       />

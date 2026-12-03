@@ -23,6 +23,7 @@ import {
 import API from '../services/api';
 import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
+import getImageUrl from '../utils/imageUrl';
 
 const TOTAL = 5;
 
@@ -335,7 +336,7 @@ function VibeQuiz() {
                   <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-amber-200 via-orange-200 to-amber-300">
                     {p.image ? (
                       <img
-                        src={`/places/${p.image}`}
+                        src={getImageUrl(p.image)}
                         alt={p.name}
                         className="absolute inset-0 h-full w-full object-cover"
                       />

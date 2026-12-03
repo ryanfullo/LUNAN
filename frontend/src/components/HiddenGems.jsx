@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { MapPin, Star, Coffee, Sprout } from 'lucide-react';
 import API from '../services/api';
 import SaveButton from './SaveButton';
+import getImageUrl from '../utils/imageUrl';
 
 // aside (optional): a box shown beside the cards, such as "Share a Café" on Home
 function HiddenGems({ aside }) {
@@ -63,7 +64,7 @@ function HiddenGems({ aside }) {
               >
                 {p.image ? (
                   <img
-                    src={`/places/${p.image}`}
+                    src={getImageUrl(p.image)}
                     alt={p.name}
                     className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                   />

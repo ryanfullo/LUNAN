@@ -6,6 +6,7 @@ import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 import PhotoViewer from '../components/PhotoViewer';
 import { exportCsv, formatDateTime } from '../utils/exportCSV'; // NEW
+import getImageUrl from '../utils/imageUrl';
 
 const BADGE = {
   pending: 'bg-amber-100 text-amber-800 ring-amber-200',
@@ -177,7 +178,7 @@ function AdminSubmissions() {
                         className="h-full w-full cursor-zoom-in"
                       >
                         <img
-                          src={`/places/${photos[0]}`}
+                          src={getImageUrl(photos[0])}
                           alt={s.name}
                           className="h-full w-full object-cover"
                         />

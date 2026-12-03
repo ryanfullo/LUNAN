@@ -8,6 +8,8 @@ import Backdrop from '../components/Backdrop';
 const ACTIVITIES = ['study', 'work', 'conversation', 'relaxation'];
 
 const MAX_IMAGES = 6;
+const getImageUrl = (filename) =>
+  `${import.meta.env.VITE_API_URL}/api/images/${encodeURIComponent(filename)}`;
 const MAX_SIZE = 3 * 1024 * 1024; // 3 MB each
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -48,7 +50,7 @@ function PlaceCard({ p, onEdit, onDelete, showSubmitter }) {
       {/* Image */}
       <div className="relative h-40 w-full bg-gradient-to-br from-amber-100 via-amber-200 to-amber-300">
         {p.image ? (
-          <img src={`/places/${p.image}`} alt={p.name} className="h-full w-full object-cover" />
+          <img src={getImageUrl(p.image)} alt={p.name} className="h-full w-full object-cover" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-white/80">
             <Coffee size={44} strokeWidth={1.5} />
@@ -399,8 +401,7 @@ function AdminPlaces() {
                     key={filename}
                     className="group relative aspect-square overflow-hidden rounded-2xl ring-1 ring-sand"
                   >
-                    <img src={`/places/${filename}`} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
-
+                    <img src={getImageUrl(filename)} alt={`Photo ${index + 1}`} className="h-full w-full object-cover" />
                     {index === 0 && (
                       <span className="absolute left-1.5 top-1.5 rounded-full bg-moss px-2 py-0.5 text-[10px] font-semibold text-white shadow">
                         Cover

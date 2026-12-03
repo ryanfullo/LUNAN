@@ -18,6 +18,7 @@ import Navbar from '../components/Navbar';
 import Backdrop from '../components/Backdrop';
 import Avatar from '../components/Avatar';
 import AvatarCropper from '../components/AvatarCropper';
+import getImageUrl from '../utils/imageUrl';
 
 // One big card that holds the whole profile
 const shell = 'rounded-3xl bg-white/85 p-7 shadow-sm ring-1 ring-sand backdrop-blur sm:p-10';
@@ -252,7 +253,7 @@ function UserProfile() {
                     >
                       <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-amber-200 via-orange-200 to-amber-300">
                         {c.image ? (
-                          <img src={`/places/${c.image}`} alt={c.name} className="h-full w-full object-cover" />
+                          <img src={getImageUrl(c.image)} alt={c.name} className="h-full w-full object-cover" />
                         ) : (
                           <Coffee size={26} className="text-white/80" strokeWidth={1.5} />
                         )}

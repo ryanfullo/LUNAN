@@ -1,3 +1,4 @@
+
 const mysql = require('mysql2');
 require('dotenv').config();
 
@@ -9,9 +10,8 @@ const pool = mysql.createPool({
   port: Number(process.env.DB_PORT || 4000),
 
   ssl: {
-    minVersion: 'TLSv1.2',
-    rejectUnauthorized: true,
-  },
+  minVersion: 'TLSv1.2',
+},
 
   waitForConnections: true,
   connectionLimit: 10,
