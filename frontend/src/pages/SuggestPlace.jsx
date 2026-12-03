@@ -113,7 +113,7 @@ function SuggestPlace() {
       <Backdrop />
       <Navbar />
 
-      <main className="mx-auto max-w-2xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
         <p className="text-sm font-medium text-moss">Community feature</p>
         <h1 className="font-display text-4xl font-bold text-espresso">
           Share a café worth discovering
@@ -125,10 +125,10 @@ function SuggestPlace() {
 
         <form
           onSubmit={handleSubmit}
-          className="mt-6 rounded-[2rem] bg-white/80 p-6 shadow-sm ring-1 ring-sand backdrop-blur md:p-8"
+          className="mt-8 rounded-[2.25rem] bg-white/80 p-6 shadow-sm ring-1 ring-sand backdrop-blur sm:p-10"
         >
           {message && (
-            <div className="mb-4 rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
+            <div className="mb-5 rounded-2xl bg-moss/10 px-4 py-3 text-sm text-moss-dark ring-1 ring-moss/30">
               {message}{' '}
               <Link to="/my-submissions" className="font-semibold underline">
                 View my submissions
@@ -136,12 +136,12 @@ function SuggestPlace() {
             </div>
           )}
           {error && (
-            <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
+            <p className="mb-5 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-600 ring-1 ring-red-100">
               {error}
             </p>
           )}
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             <label className="flex items-center gap-3">
               <Store size={18} className="shrink-0 text-latte" />
               <input
@@ -169,16 +169,16 @@ function SuggestPlace() {
               placeholder="What makes this café special?"
               value={form.description}
               onChange={handleChange}
-              rows={4}
+              rows={5}
               className="w-full rounded-3xl bg-white px-5 py-3 text-sm ring-1 ring-sand outline-none placeholder:text-latte/70 focus:ring-moss"
             />
           </div>
 
-          <div className="mt-6">
-            <p className="mb-2 text-sm font-semibold text-espresso">Photo</p>
+          <div className="mt-8">
+            <p className="mb-3 text-sm font-semibold text-espresso">Photo</p>
             {preview ? (
               <div className="relative overflow-hidden rounded-3xl ring-1 ring-sand">
-                <img src={preview} alt="Preview" className="h-52 w-full object-cover" />
+                <img src={preview} alt="Preview" className="h-64 w-full object-cover" />
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
@@ -189,7 +189,7 @@ function SuggestPlace() {
                 </button>
               </div>
             ) : (
-              <label className="flex h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-sand bg-white/60 text-latte transition hover:border-moss hover:text-moss">
+              <label className="flex h-48 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-sand bg-white/60 text-latte transition hover:border-moss hover:text-moss">
                 <ImagePlus size={28} />
                 <span className="text-sm">Click to add a photo (JPG, PNG, WEBP, max 3 MB)</span>
                 <input
@@ -202,9 +202,9 @@ function SuggestPlace() {
             )}
           </div>
 
-          <div className="mt-6">
-            <p className="mb-2 text-sm font-semibold text-espresso">Good for</p>
-            <div className="flex flex-wrap gap-2">
+          <div className="mt-8">
+            <p className="mb-3 text-sm font-semibold text-espresso">Good for</p>
+            <div className="flex flex-wrap gap-2.5">
               {ACTIVITIES.map((a) => (
                 <button
                   type="button"
@@ -218,9 +218,9 @@ function SuggestPlace() {
             </div>
           </div>
 
-          <div className="mt-6">
-            <p className="mb-2 text-sm font-semibold text-espresso">Practical details</p>
-            <div className="flex flex-wrap gap-2">
+          <div className="mt-8">
+            <p className="mb-3 text-sm font-semibold text-espresso">Practical details</p>
+            <div className="flex flex-wrap gap-2.5">
               {tags.map((t) => (
                 <button
                   type="button"
@@ -236,12 +236,12 @@ function SuggestPlace() {
 
           <button
             disabled={sending}
-            className="mt-8 flex w-full items-center justify-center gap-2 rounded-full bg-moss py-3.5 text-sm font-semibold text-white transition hover:bg-moss-dark disabled:opacity-60"
+            className="mt-10 flex w-full items-center justify-center gap-2 rounded-full bg-moss py-3.5 text-sm font-semibold text-white transition hover:bg-moss-dark disabled:opacity-60"
           >
             {sending ? 'Sending...' : 'Submit for review'} <Send size={16} />
           </button>
 
-          <p className="mt-4 text-center text-sm text-latte">
+          <p className="mt-5 text-center text-sm text-latte">
             <Link to="/my-submissions" className="font-medium text-moss underline">
               See my submissions
             </Link>
