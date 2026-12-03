@@ -11,13 +11,15 @@
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.5",
+    "@tailwindcss/vite": "^4.3.5",
     "axios": "^1.21.0",
     "lucide-react": "^1.70.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-easy-crop": "^6.2.5",
     "react-router-dom": "^7.18.5",
-    "recharts": "^3.10.1"
+    "recharts": "^3.10.1",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
