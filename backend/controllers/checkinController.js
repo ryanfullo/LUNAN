@@ -77,25 +77,29 @@ exports.createCheckin = async (req, res) => {
     }
 };
 
-// Crowd history by hour of the day (public)
-// Converts each level to a number (Empty=1, Okay=2, Busy=3, Packed=4) and averages it per hour
+
+// Crowd history by hour of the day (Philippine time)
+// Converts each level to a number (Empty=1, Okay=2, Busy=3, Packed=4)
+// and averages it per hour using UTC+8
 exports.getCrowdHistory = async (req, res) => {
     try {
         const [rows] = await db.query(
-            `SELECT HOUR(created_at) AS hour,
-              ROUND(AVG(CASE level
-                WHEN 'Empty' THEN 1
-                WHEN 'Okay' THEN 2
-                WHEN 'Busy' THEN 3
-                WHEN 'Packed' THEN 4
-              END), 1) AS average,
-              COUNT(*) AS reports
-       FROM checkins
-       WHERE place_id = ?
-       GROUP BY HOUR(created_at)
-       ORDER BY hour`,
+            `SELECT
+                HOUR(DATE_ADD(created_at, INTERVAL 8 HOUR)) AS hour,
+                ROUND(AVG(CASE level
+                    WHEN 'Empty' THEN 1
+                    WHEN 'Okay' THEN 2
+                    WHEN 'Busy' THEN 3
+                    WHEN 'Packed' THEN 4
+                END), 1) AS average,
+                COUNT(*) AS reports
+             FROM checkins
+             WHERE place_id = ?
+             GROUP BY HOUR(DATE_ADD(created_at, INTERVAL 8 HOUR))
+             ORDER BY hour`,
             [req.params.id]
         );
+
         res.json(rows);
     } catch (err) {
         console.error(err);
